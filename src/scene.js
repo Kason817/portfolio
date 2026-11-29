@@ -557,8 +557,109 @@ export class Stage {
       this.scene.add(lp.group);
       this.lampPosts.push(lp);
     }
+    // 全程仅点缀 2 盏极简暖光下照壁灯（自动挑选远离路灯且避开全部海报的空白墙面，营造柔和微光氛围）
+    this.addWallSconces();
+
     // 若自定义道具模型已加载，则自动重新挂载到重建后的各年份路段(避让路灯防遮挡)
     if (this.streetLife?.loaded) this.streetLife.populateSegments(this.segs, this.lampPosts);
+  }
+
+  /** 创建一盏极简哑光黑下照壁灯（带暖金柔光晕 + 短距低开销 PointLight 照亮墙面质感） */
+  makeWallSconce() {
+    const g = new THREE.Group();
+    const metal = new THREE.MeshStandardMaterial({ color: '#1b1e24', roughness: 0.45, metalness: 0.65 });
+
+    // 墙面圆底座 + 短支架
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 0.025, 14), metal);
+    base.rotation.x = Math.PI / 2;
+    base.position.set(0, 0, 0.012);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.028, 0.11), metal);
+    arm.position.set(0, 0.01, 0.065);
+
+    // 穹顶圆柱下照灯罩
+    const hood = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.082, 0.12, 16, 1, false), metal);
+    hood.position.set(0, -0.02, 0.125);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.065, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), metal);
+    cap.position.set(0, 0.04, 0.125);
+
+    // 暖金发光灯底
+    const bulb = new THREE.Mesh(
+      new THREE.CircleGeometry(0.068, 14),
+      new THREE.MeshBasicMaterial({ color: '#ffe5ad' }),
+    );
+    bulb.rotation.x = Math.PI / 2;
+    bulb.position.set(0, -0.081, 0.125);
+
+    // 洒在墙面上的柔和下照扇形光斑（零阴影开销，柔和自然）
+    const wash = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.35, 1.95),
+      new THREE.MeshBasicMaterial({
+        map: this.glowTex,
+        color: '#ffbe6b',
+        transparent: true,
+        opacity: 0.34,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    wash.position.set(0, -0.78, 0.018);
+
+    // 紧邻灯罩下方的暖光核心柔晕
+    const halo = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.65, 0.65),
+      new THREE.MeshBasicMaterial({
+        map: this.glowTex,
+        color: '#ffd996',
+        transparent: true,
+        opacity: 0.45,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    halo.position.set(0, -0.14, 0.03);
+
+    // 短距柔和氛围点光源（仅照亮周围 3.2 单位的墙面纹理与地面，不影响性能）
+    const pt = new THREE.PointLight('#ffbd6b', 2.4, 3.4, 1.8);
+    pt.position.set(0, -0.18, 0.32);
+
+    g.add(base, arm, hood, cap, bulb, wash, halo, pt);
+    return g;
+  }
+
+  /** 在整条街的 2024 / 2025 两段空白墙面各挑 1 处（远离路灯且不碰海报）挂载壁灯 */
+  addWallSconces() {
+    const lampUs = this.lampPosts.map((lp) => lp.u);
+    const targetSegs = [1, 2]; // 仅 2024 与 2025 各放 1 盏（全程共 2 盏）
+    for (const si of targetSegs) {
+      const seg = this.segs[si];
+      if (!seg || !seg.items?.length) continue;
+      const L = seg.L;
+      const sorted = [...seg.items].sort((a, b) => a.u - b.u);
+      // 收集本段所有可放壁灯的空白墙面候选点（作品空隙 + 段尾留白）
+      const candidates = [];
+      for (let i = 0; i < sorted.length - 1; i++) {
+        const gStart = sorted[i].u + sorted[i].w / 2 + 0.25;
+        const gEnd = sorted[i + 1].u - sorted[i + 1].w / 2 - 0.25;
+        if (gEnd - gStart >= 0.45) candidates.push((gStart + gEnd) / 2);
+      }
+      const tailStart = sorted[sorted.length - 1].u + sorted[sorted.length - 1].w / 2 + 0.32;
+      if (L - tailStart >= 0.55) candidates.push(Math.min(L - 0.55, tailStart + 0.28));
+
+      if (!candidates.length) continue;
+      // 选择距离所有路灯最远的那个空白位置
+      let bestU = candidates[0], bestDist = -1;
+      for (const u of candidates) {
+        const worldU = seg.P + u;
+        const minLampD = lampUs.reduce((m, lu) => Math.min(m, Math.abs(worldU - lu)), 99);
+        if (minLampD > bestDist) { bestDist = minLampD; bestU = u; }
+      }
+      // 确保至少离最近路灯有 2.0 以上距离
+      if (bestDist < 1.8) continue;
+
+      const sconce = this.makeWallSconce();
+      sconce.position.set(-bestU, 2.58, CONFIG.wallZ + 0.01);
+      seg.group.add(sconce);
+    }
   }
 
   /** 2024 校园蓝调墙细节（参考图 1）：建筑竖向分格缝 + 左侧暖光玻璃砖竖窗 + 右上探出枝叶 */
