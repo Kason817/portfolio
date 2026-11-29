@@ -8,7 +8,7 @@ import { AtmosphereLayer } from './skyline.js';
 import {
   loadPBRTextures, makeWetRoadTextures,
   makePosterTexture, makePaperNormal, makePosterMaterialMaps, makeSoftShadowTexture,
-  makeGlowTexture, makeFoliageTexture,
+  makeGlowTexture, makeFoliageTexture, makeIvyTextures,
 } from './textures.js';
 
 const mod = (a, n) => ((a % n) + n) % n;
@@ -75,6 +75,7 @@ export class Stage {
     this.shadowTex = makeSoftShadowTexture();
     this.glowTex = makeGlowTexture();
     this.foliageTex = makeFoliageTexture();
+    this.ivyTex = makeIvyTextures();
 
     this.themeNow = {
       skyTop: new THREE.Color(), skyBottom: new THREE.Color(), skyHorizon: new THREE.Color(),
@@ -531,6 +532,11 @@ export class Stage {
         group.add(p);
       });
 
+      // 2025 复古红砖墙专属：墙头压顶石垂挂 + 海报间隙/立柱处的绿色微黄秋夜爬山虎（自动避开所有海报）
+      if (theme.wall === 'panel') {
+        this.addBrickWallIvy(group, L, items);
+      }
+
       this.scene.add(group);
       this.segs.push({ P, L, items, group, theme, index: si, label: def.label, headline: def.headline, isIntro: def.isIntro });
       P += L;
@@ -552,6 +558,74 @@ export class Stage {
     }
     // 若自定义道具模型已加载，则自动重新挂载到重建后的各年份路段(避让路灯防遮挡)
     if (this.streetLife?.loaded) this.streetLife.populateSegments(this.segs, this.lampPosts);
+  }
+
+  /** 2025 复古红砖墙专属爬山虎：只挂在墙头压顶石上方留白带、作品间的红砖空隙与分段立柱旁，绝不遮挡海报 */
+  addBrickWallIvy(group, L, items) {
+    const makeCluster = (tex, w, h, uPos, topY, zOff = 0.045, flipX = false) => {
+      const geo = new THREE.PlaneGeometry(w, h, 4, 5);
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const nx = pos.getX(i) / (w / 2);
+        const ny = pos.getY(i) / (h / 2); // +1=顶, -1=底
+        // 顶部略微探出压顶石，中部紧贴砖墙，梢头自然微微离墙垂落
+        const topLip = Math.max(0, ny - 0.55) * 0.14;
+        const tipLift = Math.max(0, -ny - 0.35) * 0.06;
+        const ripple = Math.sin(nx * 2.4 + uPos) * 0.015;
+        pos.setZ(i, topLip + tipLift + ripple);
+      }
+      geo.computeVertexNormals();
+      const mat = new THREE.MeshStandardMaterial({
+        map: tex,
+        alphaTest: 0.32,
+        roughness: 0.68,
+        metalness: 0.02,
+        side: THREE.DoubleSide,
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      if (flipX) mesh.scale.x = -1;
+      mesh.position.set(-uPos, topY - h / 2, CONFIG.wallZ + zOff);
+      mesh.receiveShadow = true;
+      group.add(mesh);
+    };
+
+    // 1. 收集所有海报的横向安全区，找出作品之间的红砖空隙
+    const sorted = [...items].sort((a, b) => a.u - b.u);
+    const gaps = [];
+    if (sorted.length) {
+      const leftEdge = sorted[0].u - sorted[0].w / 2;
+      if (leftEdge > 0.7) gaps.push({ start: 0.15, end: leftEdge - 0.1 });
+      for (let i = 0; i < sorted.length - 1; i++) {
+        const gStart = sorted[i].u + sorted[i].w / 2 + 0.08;
+        const gEnd = sorted[i + 1].u - sorted[i + 1].w / 2 - 0.08;
+        if (gEnd - gStart >= 0.62) gaps.push({ start: gStart, end: gEnd });
+      }
+      const rightStart = sorted[sorted.length - 1].u + sorted[sorted.length - 1].w / 2 + 0.08;
+      if (L - rightStart > 0.7) gaps.push({ start: rightStart, end: L - 0.35 });
+    }
+
+    // 2. 在红砖空隙处垂挂较深的爬山虎藤帘（可自然垂落至 y≈1.5~2.3，完全不碰海报）
+    gaps.forEach((gap, gi) => {
+      const gw = gap.end - gap.start;
+      const centerU = (gap.start + gap.end) / 2;
+      const vineW = Math.min(1.65, Math.max(0.85, gw * 1.08));
+      const vineH = 1.45 + (gi % 2) * 0.45;
+      const tex = gi % 2 === 0 ? this.ivyTex.drapeA : this.ivyTex.drapeB;
+      makeCluster(tex, vineW, vineH, centerU, CONFIG.wallH + 0.12, 0.055, gi % 2 === 1);
+    });
+
+    // 3. 墙头压顶石沿线点缀 3~4 处浅垂绿藤（仅垂到海报上方留白带，营造连贯秋夜氛围）
+    const topStops = Math.max(3, Math.floor(L / 4.2));
+    for (let i = 0; i < topStops; i++) {
+      const u = 1.6 + (i + 0.4) * ((L - 3.2) / topStops);
+      // 跳过已经挂了深藤的空隙中心附近
+      if (gaps.some((g) => Math.abs((g.start + g.end) / 2 - u) < 1.1)) continue;
+      const tex = i % 2 === 0 ? this.ivyTex.drapeB : this.ivyTex.drapeA;
+      makeCluster(tex, 1.55, 0.68, u, CONFIG.wallH + 0.14, 0.06, i % 2 === 0);
+    }
+
+    // 4. 最右侧分段混凝土立柱顶部斜攀一簇爬山虎，自然过渡到 2026 段
+    makeCluster(this.ivyTex.corner, 1.35, 1.55, L - 0.52, CONFIG.wallH + 0.16, 0.24, false);
   }
 
   /** 路边趣味环境道具：木条铸铁长椅、街头垃圾桶、路边蹲坐晃尾巴小猫(后续也可直接替换为你的 GLB 模型) */

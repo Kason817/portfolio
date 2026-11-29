@@ -565,6 +565,132 @@ export function makeSoftShadowTexture() {
   return toTex(c, { srgb: false });
 }
 
+/**
+ * 2025 红砖墙专属爬山虎贴图（绿色为主、局部点缀秋意微黄叶片 + 立体叶脉与藤蔓）
+ * 返回 2 套变体：drape（墙头垂挂藤帘）与 corner（立柱/角落斜攀藤）
+ */
+export function makeIvyTextures() {
+  const buildVariant = (mode, seed) => {
+    const S = 512;
+    const c = cv(S, S), ctx = c.getContext('2d'), r = rng(seed);
+    ctx.clearRect(0, 0, S, S);
+
+    const greens = ['#1c3621', '#234227', '#2c4f2e', '#355c34', '#264729', '#3f6338'];
+    const yellows = ['#b88a32', '#c99b3c', '#9f6a29', '#d4ad52', '#a87d2e'];
+
+    const drawLeaf = (x, y, sz, ang, isYellow) => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(ang);
+      const col = isYellow ? yellows[Math.floor(r() * yellows.length)] : greens[Math.floor(r() * greens.length)];
+      // 柔和投影层次
+      ctx.fillStyle = 'rgba(8, 12, 8, 0.28)';
+      ctx.beginPath();
+      ctx.moveTo(2, -sz * 0.4 + 2);
+      ctx.bezierCurveTo(sz * 0.85, -sz * 0.25, sz * 0.72, sz * 0.55, 2, sz * 0.95);
+      ctx.bezierCurveTo(-sz * 0.72, sz * 0.55, -sz * 0.85, -sz * 0.25, 2, -sz * 0.4 + 2);
+      ctx.fill();
+
+      // 三裂/心形爬山虎叶片轮廓
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.moveTo(0, -sz * 0.42);
+      ctx.bezierCurveTo(sz * 0.45, -sz * 0.5, sz * 0.92, -sz * 0.1, sz * 0.62, sz * 0.28);
+      ctx.quadraticCurveTo(sz * 0.42, sz * 0.65, 0, sz * 0.96);
+      ctx.quadraticCurveTo(-sz * 0.42, sz * 0.65, -sz * 0.62, sz * 0.28);
+      ctx.bezierCurveTo(-sz * 0.92, -sz * 0.1, -sz * 0.45, -sz * 0.5, 0, -sz * 0.42);
+      ctx.closePath();
+      ctx.fill();
+
+      // 细微中心叶脉高光
+      ctx.strokeStyle = isYellow ? 'rgba(255,235,175,0.32)' : 'rgba(155,195,135,0.22)';
+      ctx.lineWidth = Math.max(1, sz * 0.055);
+      ctx.beginPath();
+      ctx.moveTo(0, -sz * 0.25);
+      ctx.lineTo(0, sz * 0.78);
+      ctx.moveTo(0, sz * 0.12); ctx.lineTo(sz * 0.34, sz * 0.32);
+      ctx.moveTo(0, sz * 0.12); ctx.lineTo(-sz * 0.34, sz * 0.32);
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    // 绘制木质藤茎并沿藤生长叶片
+    const vineCount = mode === 'drape' ? 9 : 7;
+    const leaves = [];
+    for (let v = 0; v < vineCount; v++) {
+      const t = (v + 0.5) / vineCount;
+      let sx, sy, len, dirAngle;
+      if (mode === 'drape') {
+        sx = S * (0.08 + t * 0.84) + (r() - 0.5) * 28;
+        sy = 4;
+        // 中间几条藤垂得更长、两侧收短，形成自然帘幕轮廓
+        const arch = Math.sin(t * Math.PI);
+        len = S * (0.28 + arch * 0.56 + (r() - 0.5) * 0.16);
+        dirAngle = Math.PI / 2 + (r() - 0.5) * 0.32;
+      } else {
+        sx = S * (0.72 + r() * 0.24);
+        sy = S * (0.04 + t * 0.34);
+        len = S * (0.35 + (1 - t) * 0.48 + (r() - 0.5) * 0.12);
+        dirAngle = Math.PI * 0.72 + (r() - 0.5) * 0.38;
+      }
+
+      ctx.strokeStyle = '#2d2219';
+      ctx.lineWidth = 3.2 - (v % 3) * 0.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      let cx = sx, cy = sy;
+      ctx.moveTo(cx, cy);
+      const steps = 14;
+      for (let s = 1; s <= steps; s++) {
+        const k = s / steps;
+        const stepLen = len / steps;
+        const sway = Math.sin(k * Math.PI * 2.2 + v * 1.7) * 0.35;
+        cx += Math.cos(dirAngle + sway) * stepLen;
+        cy += Math.sin(dirAngle + sway) * stepLen;
+        ctx.lineTo(cx, cy);
+
+        // 沿藤两侧长出 2~3 片大小错落的叶子
+        const cluster = k < 0.35 ? 3 : 2;
+        for (let lf = 0; lf < cluster; lf++) {
+          const side = lf % 2 === 0 ? 1 : -1;
+          const off = (8 + r() * 20) * (1 - k * 0.35);
+          const lx = cx + Math.cos(dirAngle + side * 1.35) * off;
+          const ly = cy + Math.sin(dirAngle + side * 1.35) * off;
+          const sz = (17 + r() * 14) * (1.05 - k * 0.38);
+          const ang = dirAngle - Math.PI / 2 + side * (0.4 + r() * 0.75);
+          // 约 18% 叶片呈现秋夜微黄/琥珀黄（梢头略多一点，更有秋意）
+          const isYellow = r() < (0.12 + k * 0.12);
+          leaves.push({ x: lx, y: ly, sz, ang, isYellow, z: r() });
+        }
+      }
+      ctx.stroke();
+    }
+
+    // 墙头压顶石边缘补一排密集叶丛，让藤蔓有真实生长根基
+    if (mode === 'drape') {
+      for (let i = 0; i < 42; i++) {
+        const lx = S * (0.06 + r() * 0.88);
+        const ly = 8 + r() * 44;
+        leaves.push({ x: lx, y: ly, sz: 16 + r() * 14, ang: (r() - 0.5) * 1.8, isYellow: r() < 0.14, z: r() });
+      }
+    }
+
+    // 按随机层级绘制，让绿叶与微黄叶自然前后叠压
+    leaves.sort((a, b) => a.z - b.z);
+    for (const lf of leaves) drawLeaf(lf.x, lf.y, lf.sz, lf.ang, lf.isYellow);
+
+    const tex = toTex(c, { srgb: true });
+    tex.anisotropy = 4;
+    return tex;
+  };
+
+  return {
+    drapeA: buildVariant('drape', 701),
+    drapeB: buildVariant('drape', 702),
+    corner: buildVariant('corner', 703),
+  };
+}
+
 /** 加载本地压缩好的 Poly Haven 1K WebP PBR 贴图组(Color + Normal + Roughness)，附带 ready Promise 供首屏就绪门控 */
 export function loadPBRTextures(key, manager, aniso = 8) {
   const loader = new THREE.TextureLoader(manager);
