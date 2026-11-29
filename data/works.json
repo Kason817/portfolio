@@ -1,0 +1,237 @@
+{
+  "_说明": "支持星标(starred:true 触发小人停下转向屏幕思考)和 Behance 连续长图集(pages 数组，每件作品可上传 4-8 张图)。",
+  "introWall": [
+    {
+      "title": "展板｜01 缘起 · 研究",
+      "src": "assets/intro/intro_01.webp",
+      "category": "海报",
+      "desc": ""
+    },
+    {
+      "title": "展板｜02 转译 · 交互",
+      "src": "assets/intro/intro_02.webp",
+      "category": "海报",
+      "desc": ""
+    },
+    {
+      "title": "展板｜03 视觉 · 呈现",
+      "src": "assets/intro/intro_03.webp",
+      "category": "海报",
+      "desc": ""
+    },
+    {
+      "title": "展板｜04 衍生 · 品牌",
+      "src": "assets/intro/intro_04.webp",
+      "category": "海报",
+      "desc": ""
+    },
+    {
+      "title": "A0 展板 01 · 总览（841×1189mm）",
+      "src": "assets/intro/intro_05.webp",
+      "category": "海报",
+      "desc": ""
+    },
+    {
+      "title": "A0 展板 02 · 内容篇（841×1189mm）",
+      "src": "assets/intro/intro_06.webp",
+      "category": "海报",
+      "desc": ""
+    },
+    {
+      "title": "A0 展板 03 · 功能篇（841×1189mm）",
+      "src": "assets/intro/intro_07.webp",
+      "category": "海报",
+      "desc": ""
+    },
+    {
+      "title": "2025-赶时间的人-1",
+      "src": "assets/intro/intro_08.webp",
+      "category": "海报",
+      "desc": ""
+    },
+    {
+      "title": "2026-漫游症候群-1",
+      "src": "assets/intro/intro_09.webp",
+      "category": "海报",
+      "desc": ""
+    },
+    {
+      "title": "2026-漫游症候群-2",
+      "src": "assets/intro/intro_10.webp",
+      "category": "海报",
+      "desc": ""
+    },
+    {
+      "title": "2026-山有息-1",
+      "src": "assets/intro/intro_11.webp",
+      "category": "海报",
+      "desc": ""
+    },
+    {
+      "title": "2026-山有息-2",
+      "src": "assets/intro/intro_12.webp",
+      "category": "海报",
+      "desc": ""
+    },
+    {
+      "title": "2026-松岗剑诺-1",
+      "src": "assets/intro/intro_13.webp",
+      "category": "海报",
+      "desc": ""
+    }
+  ],
+  "years": [
+    {
+      "year": 2024,
+      "headline": [
+        "用设计，",
+        "记录走过的第一年。"
+      ],
+      "works": [
+        {
+          "id": "2024-01",
+          "title": "寻花——数字交互展览服务平台设计",
+          "category": "UI",
+          "desc": "本科时期的代表作。寻花是一款围绕非遗押花艺术与传统诗词文化打造的数字交互展览服务平台（国家级大创项目）。项目顺应展览业“线上+线下”数字化转型趋势，通过问卷调研、用户画像及全链路用户旅程分析，针对传统观展中导览不清、讲解冗长、线上线下割裂与互动不足等痛点，构建了集预约购票、AR 实景导览交互、个性化语音讲解、数字藏品、文创商城与“阁楼”艺术社区于一体的服务闭环，以温暖简洁的视觉体验助力传统非遗文化的年轻化传播。",
+          "poster": "assets/works/2024-01/cover_01.webp",
+          "starred": true,
+          "pages": [
+            "assets/works/2024-01/page_01.webp",
+            "assets/works/2024-01/page_02.webp",
+            "assets/works/2024-01/page_03.webp",
+            "assets/works/2024-01/page_04.webp",
+            "assets/works/2024-01/page_05.webp",
+            "assets/works/2024-01/page_06.webp"
+          ],
+          "posters": [
+            "assets/works/2024-01/cover_01.webp",
+            "assets/works/2024-01/cover_02.webp",
+            "assets/works/2024-01/cover_03.webp"
+          ]
+        },
+        {
+          "id": "2024-mx1he181",
+          "title": "蓝韵鎏金",
+          "category": "信息可视化",
+          "desc": "《蓝韵鎏金》 是一套以中国传统非遗工艺——景泰蓝（铜胎掐丝珐琅）为主题的双联信息可视化设计作品，分为《背景概述篇》与《历史发展篇》。项目从地域分布、九大经典器形、七道核心工序、专用制作工具，到跨越宋元至当代“国礼景泰蓝”的演变时间轴及国家级传承人师承关系图谱，对庞杂的非遗文献进行了系统化梳理与图形转译。视觉上提炼景泰蓝标志性的青蓝釉色与鎏金纹样，结合细腻的手绘线稿插画与中英双语层级排版，让古老宫廷技艺以清晰、当代且富有东方韵味的方式被大众读懂与传播。",
+          "poster": "assets/works/2024-mx1he181/cover_01.webp",
+          "starred": false,
+          "pages": [],
+          "posters": [
+            "assets/works/2024-mx1he181/cover_01.webp",
+            "assets/works/2024-mx1he181/cover_02.webp"
+          ]
+        }
+      ],
+      "extras": []
+    },
+    {
+      "year": 2025,
+      "headline": [
+        "走出校园，",
+        "三件作品与三次尝试。"
+      ],
+      "works": [
+        {
+          "id": "2025-01",
+          "title": "情绪之镜——基于情绪可视化的交互式艺术疗愈设计",
+          "category": "交互",
+          "desc": "《MoE 情绪之镜》 是一项聚焦现代心理健康与数字艺术疗愈的交互式毕业设计实践。项目以“情感计算 + 艺术疗愈 + 体验设计”三元模型为核心，依托具身交互理论与八维情绪分类体系，通过 Kinect 体感捕捉 + TouchDesigner 实时可视化，将体验者的头部、手部及运动状态即时转译为粒子、流体、像素等动态视觉画面，构建“感知—反馈—调节”的自我觉察与心理疗愈闭环。同时，项目完整延展了 MoE 品牌视觉系统、系列交互展览海报、8 款情绪主题原创 IP 形象及配套文创衍生品，探索了数字艺术在社会心理健康领域的跨界应用价值。",
+          "poster": "assets/works/2025-01/cover_01.webp",
+          "starred": true,
+          "pages": [
+            "assets/works/2025-01/page_01.webp",
+            "assets/works/2025-01/page_02.webp",
+            "assets/works/2025-01/page_03.webp",
+            "assets/works/2025-01/page_04.webp",
+            "assets/works/2025-01/page_05.webp",
+            "assets/works/2025-01/page_06.webp",
+            "assets/works/2025-01/page_07.webp",
+            "assets/works/2025-01/page_08.webp",
+            "assets/works/2025-01/page_09.webp",
+            "assets/works/2025-01/page_10.webp",
+            "assets/works/2025-01/page_11.webp",
+            "assets/works/2025-01/page_12.webp",
+            "assets/works/2025-01/page_13.webp",
+            "assets/works/2025-01/page_14.webp"
+          ],
+          "posters": [
+            "assets/works/2025-01/cover_01.webp",
+            "assets/works/2025-01/cover_02.webp",
+            "assets/works/2025-01/cover_03.webp",
+            "assets/works/2025-01/cover_04.webp"
+          ]
+        },
+        {
+          "id": "2025-02",
+          "title": "Spatial Augmentation China——世博中国馆AR眼镜导览界面与服务系统设计",
+          "category": "UI",
+          "desc": "本设计面向2030年利雅得世博会中国馆，提出一种专项定位的AR导览眼镜。针对现有AR眼镜在公共展览中因功能集成导致结构复杂、佩戴负担较重，或因轻量化而牺牲沉浸体验的问题，本方案通过场景限定对功能进行策略性取舍。眼镜仅保留空间感知、展项识别、叙事信息叠加等与观展高度相关的核心能力，主动删减冗余功能，在保证沉浸体验的同时优化结构与佩戴舒适性。该没计将AR眼镜视为中国馆空间叙事系统的一部分，为大型公共展览提供轻量而高效的沉浸式寻览方案。",
+          "poster": "assets/works/2025-02/cover_01.webp",
+          "starred": false,
+          "pages": []
+        },
+        {
+          "id": "2025-03",
+          "title": "赶时间的人——城市通勤中的第三空间系统设计",
+          "category": "信息可视化",
+          "desc": "《赶时间的人》 是一项聚焦快节奏都市通勤体验的“第三空间”系统设计项目（含信息可视化与公共视觉导视体系）。针对城市通勤者在等待与穿行中普遍存在的焦虑、疲惫与空间冷漠感，项目通过宏观数据可视化与一线实地调研，选取人行天桥、公交站、人行地下通道等典型通勤节点进行微更新重构；并构建了一套以“动态奔跑小人”与高明度色彩为核心的通用无障碍导视与情绪插画系统，通过四大主题场景为都市通勤者与户外工作者提供短暂休憩、情绪释放与重拾日常美好的公共空间体验。",
+          "poster": "assets/works/2025-03/cover_01.webp",
+          "starred": false,
+          "pages": [],
+          "posters": [
+            "assets/works/2025-03/cover_01.webp",
+            "assets/works/2025-03/cover_02.webp"
+          ]
+        }
+      ],
+      "extras": []
+    },
+    {
+      "year": 2026,
+      "headline": [
+        "此时此刻，",
+        "仍在持续创作中。"
+      ],
+      "works": [
+        {
+          "id": "2026-01",
+          "title": "交互体验 · 用户调研",
+          "category": "交互",
+          "desc": "包含用户画像、旅程图与界面设计的完整项目作品集。",
+          "poster": null,
+          "starred": true,
+          "pages": []
+        },
+        {
+          "id": "2026-02",
+          "title": "动态海报 · 声音图形",
+          "category": "海报",
+          "desc": "结合节奏与几何秩序的系列海报创作。",
+          "poster": null,
+          "starred": false,
+          "pages": []
+        },
+        {
+          "id": "2026-03",
+          "title": "插画视觉 · 夜行笔记",
+          "category": "插画",
+          "desc": "以城市夜色为灵感的系列视觉插画。",
+          "poster": null,
+          "starred": false,
+          "pages": []
+        },
+        {
+          "id": "2026-04",
+          "title": "持续创作中 · 2026",
+          "category": "品牌",
+          "desc": "正在推进中的最新代表作。",
+          "poster": null,
+          "starred": false,
+          "pages": []
+        }
+      ],
+      "extras": []
+    }
+  ]
+}

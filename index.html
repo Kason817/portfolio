@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>华柯麒 / 作品集 PORTFOLIO</title>
+  <meta name="description" content="华柯麒的设计作品集 2024—2026" />
+  <meta property="og:title" content="华柯麒 / 作品集" />
+  <meta property="og:description" content="用设计，记录走过的每一年。" />
+  <style>
+    @font-face { font-family: 'AlibabaPuHuiTi'; src: url('./assets/fonts/AlibabaPuHuiTi-Regular.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+    @font-face { font-family: 'AlibabaPuHuiTi'; src: url('./assets/fonts/AlibabaPuHuiTi-Bold.woff2') format('woff2'); font-weight: 700 800; font-style: normal; font-display: swap; }
+  </style>
+  <link rel="stylesheet" href="./src/style.css" />
+</head>
+<body>
+  <div id="sky"></div>
+  <canvas id="stage"></canvas>
+  <div id="vignette"></div>
+
+  <!-- 沉浸式 UI：参考图 1 版式(顶部细字+等高大写英文+贯穿细横线，右下进度条与上移暂停键) -->
+  <div id="ui">
+    <header class="topbar">
+      <a class="brand" id="brand" href="#home"><b>华柯麒</b><span>/ 作品集 PORTFOLIO</span></a>
+      <nav id="nav">
+        <a href="#work" data-page="work">作品<i>WORK</i></a>
+        <a href="#about" data-page="about">关于<i>ABOUT</i></a>
+        <a href="#resume" data-page="resume">简历<i>RESUME</i></a>
+        <a href="#contact" data-page="contact">联系<i>CONTACT</i></a>
+      </nav>
+    </header>
+
+    <div id="headline">
+      <div class="hl-year" id="hlYear">PORTFOLIO</div>
+      <h1 class="hl-text" id="hlText"></h1>
+    </div>
+
+    <div id="bottomBar">
+      <button id="pause" type="button" aria-label="暂停或继续" title="暂停 / 继续"><span></span><span></span></button>
+      <div id="timeline" aria-label="年份进度"></div>
+    </div>
+  </div>
+
+  <!-- 无声电影字幕式一次性交互引导(加载后轮播 3 句后自动消失，不常驻破坏沉浸感) -->
+  <div id="subtitle" aria-live="polite"></div>
+
+  <!-- 独立于 difference 混合层的星标代表作停步提示胶囊 -->
+  <button type="button" id="starTip"></button>
+
+  <!-- 内页容器 -->
+  <section id="page" aria-hidden="true">
+    <a class="page-close" id="pageClose" href="#home">返回<i>BACK</i> ←</a>
+    <div class="page-inner" id="pageInner"></div>
+  </section>
+
+  <!-- Behance 风格连续拼接作品集详情页 -->
+  <section id="viewer" aria-hidden="true">
+    <a class="v-close" id="vClose" href="#close">关闭<i>ESC</i> ×</a>
+    <div class="be-wrap">
+      <header class="be-head">
+        <div class="v-year" id="vYear"></div>
+        <h2 id="vTitle"></h2>
+        <p id="vDesc"></p>
+      </header>
+      <div class="be-stream" id="vStream"></div>
+      <footer class="be-foot">
+        <a id="vPrev" href="#prev">← 上一件作品</a>
+        <a id="vNext" href="#next">下一件作品 →</a>
+      </footer>
+    </div>
+  </section>
+
+  <!-- 隐藏全站内容上传与管理面板(Ctrl + Shift + E 呼出) -->
+  <aside id="adminModal" aria-hidden="true"></aside>
+
+  <div id="toast"></div>
+
+  <!-- 零延迟加粗大鼠标箭头光标 -->
+  <div id="cursor" aria-hidden="true">
+    <svg class="cur-arrow" width="32" height="36" viewBox="0 0 32 36" fill="none">
+      <path d="M3.5 2.5L28 17.2L16.4 19.6L21.5 31.5L15.8 33.8L10.7 21.9L3.5 28.5V2.5Z" fill="#FFFFFF" stroke="#0A0B0E" stroke-width="2.6" stroke-linejoin="round"/>
+    </svg>
+    <span id="cursorLabel"></span>
+  </div>
+
+  <div id="wipe"><span id="wipeLabel"></span></div>
+  <div id="loader"><div class="ld-num" id="ldNum">00</div><div class="ld-line"><i id="ldBar"></i></div><div class="ld-txt">LOADING / 正在点亮路灯</div></div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

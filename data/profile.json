@@ -1,0 +1,47 @@
+{
+  "name": "华柯麒 Kason",
+  "role": "UI交互/AI内容/设计",
+  "intro": "硕211在读，熟悉Agent和AI coding的设计师。寻求实习机会。月内可到岗，周至少可到岗5天。上一段实习在外企SIEMENS的研发部负责UI和视觉的设计，下段实习期望是互联网大厂，对AI类的工作非常感兴趣并且有一定的经验。希望岗位能有一定算力的支持！！\n本人了解熟悉AI产品的使用，对vibe coding和agent有浓厚兴趣（同样也有丰富的使用经验），有丰富的AIGC生文、图、视频、网页的经验和经历以及实际作品。熟悉并正在使用Claude、codex、antigravity、chatgpt、workbuddy、即梦、libtv、小云雀等多种AI工具，有通过AI辅助产出实际的、获奖的、落地的平面、视频、图文、设计以及网页作品多项。（详见本作品集网站）",
+  "timeline": [
+    {
+      "when": "2026",
+      "what": "硕士在校，于SIEMENS实习6个月UI设计实习生，持续创作中；"
+    },
+    {
+      "when": "2025",
+      "what": "硕士入学，获国家奖学金，省优秀毕业生和硕士一等奖学金；"
+    },
+    {
+      "when": "2024",
+      "what": "本科在校，获得设计类学科竞赛国家级、省级奖项10余项；"
+    }
+  ],
+  "skills": [
+    "网页UI",
+    "AI内容",
+    "平面设计",
+    "摄影摄像剪辑"
+  ],
+  "contacts": [
+    {
+      "label": "邮箱 EMAIL",
+      "value": "2576579353@qq.com"
+    },
+    {
+      "label": "微信 WECHAT",
+      "value": "HKQ-0817"
+    },
+    {
+      "label": "手机号 Phone Numb",
+      "value": "18168936299"
+    },
+    {
+      "label": "QQ",
+      "value": "2576579353"
+    }
+  ],
+  "resume": {
+    "image": "assets/resume/resume.webp",
+    "pdf": "assets/resume/resume.pdf"
+  }
+}
