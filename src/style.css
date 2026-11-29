@@ -816,6 +816,15 @@ body.page-open #subtitle { opacity: 0; }
   }
   .p-resume .rc-left em { display: none; }
 
+  /* 作品详情页高清缩放查看器移动端适配：禁止系统手势干扰捏合 + 顶部工具栏不溢出 */
+  .hd-stage { touch-action: none; }
+  .hd-bar {
+    gap: 6px; padding: 6px 10px; max-width: 94vw; flex-wrap: nowrap;
+  }
+  .hd-bar span { font-size: 10.5px; min-width: 36px; }
+  .hd-bar button { padding: 5px 8px; font-size: 11px; white-space: nowrap; }
+  .hd-tip { font-size: 10.5px; bottom: calc(16px + env(safe-area-inset-bottom)); white-space: nowrap; }
+
   /* 联系软木线索板：固定 1020×610 原设计画布由 JS 整体等比 scale 缩放，确保便签/照片/红线与电脑端 100% 一致 */
   .p-contact .resume-cap {
     bottom: calc(36px + env(safe-area-inset-bottom));

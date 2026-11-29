@@ -585,8 +585,9 @@ function showViewer() {
   $('#viewer').scrollTop = 0;
 }
 
-/** 作品长图高清缩放查看器：支持滚轮无级缩放(1x~5x) + 按住拖拽细看展板小字 + 双击重置 */
+/** 作品长图高清缩放查看器：桌面端滚轮缩放拖拽 + 手机端双指捏合缩放与单指拖拽 + 双击重置 */
 function openHDZoom(src) {
+  const isMob = window.innerWidth <= 800 || /Android|iPhone|iPad|iPod|Mobile|MicroMessenger/i.test(navigator.userAgent);
   const lb = document.createElement('div');
   lb.className = 'hd-zoom';
   lb.innerHTML = `
@@ -595,16 +596,16 @@ function openHDZoom(src) {
       <button type="button" id="hdIn">放大 +</button>
       <button type="button" id="hdOut">缩小 −</button>
       <button type="button" id="hdFit">重置 1:1</button>
-      <button type="button" id="hdClose">关闭 ESC ×</button>
+      <button type="button" id="hdClose">关闭 ×</button>
     </div>
     <div class="hd-stage" id="hdStage"><img src="${src}" alt="" draggable="false" /></div>
-    <div class="hd-tip">滚轮缩放 · 按住拖拽细看文字 · 双击还原</div>`;
+    <div class="hd-tip">${isMob ? '双指捏合缩放 · 单指拖拽细看文字 · 双击还原' : '滚轮缩放 · 按住拖拽细看文字 · 双击还原'}</div>`;
   document.body.appendChild(lb);
 
   const img = lb.querySelector('img');
   const stage = lb.querySelector('#hdStage');
   const pct = lb.querySelector('#hdPct');
-  let scale = 1.6, ox = 0, oy = 0, dragging = false, sx = 0, sy = 0;
+  let scale = isMob ? 1.0 : 1.6, ox = 0, oy = 0;
 
   const apply = () => {
     img.style.transform = `translate3d(${ox}px, ${oy}px, 0) scale(${scale})`;
@@ -619,16 +620,45 @@ function openHDZoom(src) {
     apply();
   }, { passive: false });
 
+  // 支持桌面端单指拖拽 + 手机端双指捏合缩放与单指顺滑平移
+  const pts = new Map();
+  let pinchDist = 0, pinchScale = 1, lastSingleX = 0, lastSingleY = 0;
+
   stage.addEventListener('pointerdown', (e) => {
-    dragging = true; sx = e.clientX - ox; sy = e.clientY - oy;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     stage.setPointerCapture(e.pointerId);
+    if (pts.size === 1) {
+      lastSingleX = e.clientX; lastSingleY = e.clientY;
+    } else if (pts.size === 2) {
+      const [a, b] = [...pts.values()];
+      pinchDist = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+      pinchScale = scale;
+    }
   });
   stage.addEventListener('pointermove', (e) => {
-    if (!dragging) return;
-    ox = e.clientX - sx; oy = e.clientY - sy;
-    apply();
+    if (!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 1) {
+      ox += e.clientX - lastSingleX;
+      oy += e.clientY - lastSingleY;
+      lastSingleX = e.clientX; lastSingleY = e.clientY;
+      apply();
+    } else if (pts.size === 2) {
+      const [a, b] = [...pts.values()];
+      const d = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+      scale = Math.min(5, Math.max(0.6, pinchScale * (d / pinchDist)));
+      apply();
+    }
   });
-  stage.addEventListener('pointerup', () => { dragging = false; });
+  const endPt = (e) => {
+    pts.delete(e.pointerId);
+    if (pts.size === 1) {
+      const [only] = [...pts.values()];
+      lastSingleX = only.x; lastSingleY = only.y;
+    }
+  };
+  stage.addEventListener('pointerup', endPt);
+  stage.addEventListener('pointercancel', endPt);
   stage.addEventListener('dblclick', () => { scale = 1; ox = 0; oy = 0; apply(); });
 
   lb.querySelector('#hdIn').onclick = () => { scale = Math.min(5, scale * 1.25); apply(); };

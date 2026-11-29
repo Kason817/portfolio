@@ -173,7 +173,7 @@ $('#starTip').addEventListener('click', () => {
 window.addEventListener('pointermove', (e) => stage?.setPointer(e.clientX, e.clientY), { passive: true });
 
 // 手机端触控左右滑动控制街景前行/倒带（轻点依然触发点击海报或小人互动）
-let touchStartX = 0, touchLastX = 0, touchMoved = 0, touchingStage = false;
+let touchStartX = 0, touchLastX = 0, touchMoved = 0, touchingStage = false, lastTouchTap = 0;
 $('#stage').addEventListener('touchstart', (e) => {
   if (isPageOpen() || isViewerOpen() || admin?.open || e.touches.length !== 1) return;
   touchingStage = true;
@@ -188,11 +188,18 @@ $('#stage').addEventListener('touchmove', (e) => {
   touchMoved += Math.abs(dx);
   if (touchMoved > 6) stage?.addBoost(-dx * 0.028);
 }, { passive: true });
-$('#stage').addEventListener('touchend', () => { touchingStage = false; }, { passive: true });
+$('#stage').addEventListener('touchend', () => {
+  if (touchingStage && touchMoved <= 10) lastTouchTap = performance.now();
+  touchingStage = false;
+}, { passive: true });
 
-$('#stage').addEventListener('click', () => {
+$('#stage').addEventListener('click', (e) => {
   if (touchMoved > 10) { touchMoved = 0; return; }
-  if (!isPageOpen() && !isViewerOpen() && !admin?.open) stage?.clickAt();
+  if (!isPageOpen() && !isViewerOpen() && !admin?.open) {
+    // 仅手机端轻点（touchend 后 500ms 内的合成 click）传入落点坐标即时检测；桌面端鼠标点击保持原逻辑
+    if (performance.now() - lastTouchTap < 500) stage?.clickAt(e.clientX, e.clientY);
+    else stage?.clickAt();
+  }
 });
 window.addEventListener('wheel', (e) => {
   if (isPageOpen() || isViewerOpen() || admin?.open) return;

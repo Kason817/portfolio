@@ -990,9 +990,23 @@ export class Stage {
     this.pointer.set((x / window.innerWidth) * 2 - 1, -(y / window.innerHeight) * 2 + 1);
     this.pointerMoved = true;
   }
-  clickAt() {
-    if (!this.hit) return;
-    if (this.hit.type === 'poster') this.cb.onPosterClick?.(this.hit.group.userData.item);
+  pickAt(x, y) {
+    const ndc = new THREE.Vector2((x / window.innerWidth) * 2 - 1, -(y / window.innerHeight) * 2 + 1);
+    this.raycaster.setFromCamera(ndc, this.camera);
+    const targets = this.walker ? [...this.posterMeshes, this.walker.hitBox] : this.posterMeshes;
+    const hits = this.raycaster.intersectObjects(targets, false);
+    if (!hits.length) return null;
+    const o = hits[0].object;
+    if (o.userData.isCharacter) return { type: 'character' };
+    if (o.userData.poster) return { type: 'poster', group: o.userData.poster };
+    return null;
+  }
+
+  clickAt(touchX, touchY) {
+    // 桌面端沿用悬停已算好的 this.hit（零改动）；仅手机端触控点击时即时按落点做一次射线检测
+    const targetHit = (touchX != null && touchY != null) ? this.pickAt(touchX, touchY) : this.hit;
+    if (!targetHit) return;
+    if (targetHit.type === 'poster') this.cb.onPosterClick?.(targetHit.group.userData.item);
     else this.walker?.hop();
   }
 
