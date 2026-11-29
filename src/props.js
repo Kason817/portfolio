@@ -135,7 +135,7 @@ export class StreetLifeManager {
       this.populateSegments(segs, lampPosts);
     }
     const load = (url) => this.loader.loadAsync(url).catch((e) => { console.warn('[props] skip', url, e); return null; });
-    const [catGltf, benchGltf, bin1Gltf, bin2Gltf, planterGltf, bollardGltf, drainGltf, ginkgoGltf, camphorGltf, planeGltf, ...birdGltfs] = await Promise.all([
+    const [catGltf, benchGltf, bin1Gltf, bin2Gltf, planterGltf, bollardGltf, drainGltf, ginkgoGltf, camphorGltf, planeGltf, shadeGltf, ...birdGltfs] = await Promise.all([
       load('assets/models/cat.glb'),
       load('assets/models/bench.glb'),
       load('assets/models/bin_1.glb'),
@@ -146,6 +146,7 @@ export class StreetLifeManager {
       load('assets/models/tree_ginkgo.glb'),
       load('assets/models/tree_camphor.glb'),
       load('assets/models/tree_plane.glb'),
+      load('assets/models/tree_shade.glb'),
       ...BIRD_SPECIES.map((s) => load(s.url)),
     ]);
 
@@ -176,6 +177,7 @@ export class StreetLifeManager {
     if (ginkgoGltf) this.assets.treeGinkgo = normalizeModel(ginkgoGltf.scene, 5.05).wrap;
     if (camphorGltf) this.assets.treeCamphor = normalizeModel(camphorGltf.scene, 4.95).wrap;
     if (planeGltf) this.assets.treePlane = normalizeModel(planeGltf.scene, 5.15).wrap;
+    if (shadeGltf) this.assets.treeShade = normalizeModel(shadeGltf.scene, 5.25).wrap;
 
     this.loaded = true;
     this.populateSegments(segs, lampPosts);
@@ -367,20 +369,26 @@ export class StreetLifeManager {
         }
       }
 
-      // 7) 墙后克制探头的定制 3D 行道树（Z 退至墙后 -2.45 安全深度，绝不穿墙面；高度略抬高让枝冠更舒展）
-      const treeSpecs = [
-        { key: 'treePlane',   x: -L * 0.72, y: 0.9,  z: CONFIG.wallZ - 2.45, yaw: 0.4,  tiltZ: 0.02 },
-        { key: 'treeCamphor', x: -L * 0.82, y: 0.94, z: CONFIG.wallZ - 2.42, yaw: -0.6, tiltZ: -0.015 },
-        { key: 'treeGinkgo',  x: -L * 0.62, y: 0.92, z: CONFIG.wallZ - 2.42, yaw: 1.1,  tiltZ: 0.015 },
-        { key: 'treePlane',   x: -L * 0.28, y: 0.9,  z: CONFIG.wallZ - 2.48, yaw: -1.4, tiltZ: -0.02 },
+      // 7) 墙后克制探头的定制 3D 行道树（Z 退至墙后安全深度，绝不穿墙面；含 2 棵新建林荫树）
+      const treeSpecsBySeg = [
+        [{ key: 'treePlane',   x: -L * 0.72, y: 0.9,  z: CONFIG.wallZ - 2.45, yaw: 0.4,  tiltZ: 0.02 }],
+        [
+          { key: 'treeShade',   x: -L * 0.28, y: 0.76, z: CONFIG.wallZ - 2.58, yaw: 0.8,  tiltZ: 0.015 },
+          { key: 'treeCamphor', x: -L * 0.82, y: 0.94, z: CONFIG.wallZ - 2.42, yaw: -0.6, tiltZ: -0.015 },
+        ],
+        [{ key: 'treeGinkgo',  x: -L * 0.62, y: 0.92, z: CONFIG.wallZ - 2.42, yaw: 1.1,  tiltZ: 0.015 }],
+        [
+          { key: 'treePlane',   x: -L * 0.28, y: 0.9,  z: CONFIG.wallZ - 2.48, yaw: -1.4, tiltZ: -0.02 },
+          { key: 'treeShade',   x: -L * 0.74, y: 0.78, z: CONFIG.wallZ - 2.6,  yaw: -0.9, tiltZ: -0.015 },
+        ],
       ];
-      const ts = treeSpecs[si];
-      if (ts && this.assets[ts.key]) {
+      for (const ts of (treeSpecsBySeg[si] || [])) {
+        if (!this.assets[ts.key]) continue;
         const tree = this.assets[ts.key].clone(true);
         tree.position.set(ts.x, ts.y, ts.z);
         tree.rotation.set(0, ts.yaw, ts.tiltZ);
         g.add(tree);
-        this.instances.push({ obj: tree, seg, kind: 'tree', baseTiltZ: ts.tiltZ, phase: si * 1.9 });
+        this.instances.push({ obj: tree, seg, kind: 'tree', baseTiltZ: ts.tiltZ, phase: si * 1.9 + ts.yaw });
       }
     });
   }
