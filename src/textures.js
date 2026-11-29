@@ -691,6 +691,129 @@ export function makeIvyTextures() {
   };
 }
 
+/**
+ * 2024 校园墙左侧：磨砂方格玻璃砖暖光竖窗贴图（参考图 1）
+ */
+export function makeGlassBlockTexture() {
+  const W = 256, H = 768;
+  const c = cv(W, H), ctx = c.getContext('2d'), r = rng(811);
+  // 底层暖金室内透光渐变（底部略亮、中部温润）
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#5e4328');
+  bg.addColorStop(0.35, '#b88342');
+  bg.addColorStop(0.75, '#e8b363');
+  bg.addColorStop(1, '#ffcf80');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  const cols = 3, rows = 10;
+  const bw = W / cols, bh = H / rows;
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      const x = col * bw, y = row * bh;
+      // 每块玻璃砖内部的波纹折光与中心暖光高光
+      const gx = x + bw * 0.5, gy = y + bh * 0.5;
+      const rg = ctx.createRadialGradient(gx, gy, 2, gx, gy, bw * 0.65);
+      const glow = 0.65 + (row / rows) * 0.3 + (r() - 0.5) * 0.14;
+      rg.addColorStop(0, `rgba(255, 240, 200, ${Math.min(0.95, glow)})`);
+      rg.addColorStop(0.55, `rgba(218, 152, 74, ${0.42 + r() * 0.2})`);
+      rg.addColorStop(1, 'rgba(48, 32, 18, 0.72)');
+      ctx.fillStyle = rg;
+      ctx.fillRect(x + 3, y + 3, bw - 6, bh - 6);
+
+      // 玻璃砖冰裂/水波暗纹
+      ctx.strokeStyle = 'rgba(255, 244, 210, 0.22)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(x + 8, y + 8, bw - 16, bh - 16);
+      ctx.strokeStyle = 'rgba(30, 22, 14, 0.85)';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(x, y, bw, bh);
+    }
+  }
+  return toTex(c, { srgb: true });
+}
+
+/**
+ * 2026 暗夜清水混凝土：安藤忠雄风格模板拼缝 + 对拉螺栓孔（参考图 2）
+ */
+export function makeConcreteFormworkOverlay() {
+  const S = 512;
+  const c = cv(S, S), ctx = c.getContext('2d'), r = rng(822);
+  ctx.clearRect(0, 0, S, S);
+
+  // 水平与垂直模板接缝（2x2 板块）
+  ctx.strokeStyle = 'rgba(12, 16, 22, 0.42)';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(0, S / 2); ctx.lineTo(S, S / 2);
+  ctx.moveTo(S / 2, 0); ctx.lineTo(S / 2, S);
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(200, 215, 228, 0.12)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(0, S / 2 + 2); ctx.lineTo(S, S / 2 + 2);
+  ctx.moveTo(S / 2 + 2, 0); ctx.lineTo(S / 2 + 2, S);
+  ctx.stroke();
+
+  // 对拉螺栓圆孔（每块模板 2×2 个凹孔）
+  const holes = [
+    [0.12, 0.14], [0.38, 0.14], [0.12, 0.36], [0.38, 0.36],
+    [0.62, 0.14], [0.88, 0.14], [0.62, 0.36], [0.88, 0.36],
+    [0.12, 0.64], [0.38, 0.64], [0.12, 0.86], [0.38, 0.86],
+    [0.62, 0.64], [0.88, 0.64], [0.62, 0.86], [0.88, 0.86],
+  ];
+  for (const [hx, hy] of holes) {
+    const x = hx * S, y = hy * S;
+    ctx.fillStyle = 'rgba(10, 14, 18, 0.62)';
+    ctx.beginPath(); ctx.arc(x, y, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(190, 205, 218, 0.24)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(x + 0.6, y + 0.8, 4.6, 0.2, Math.PI * 0.95); ctx.stroke();
+  }
+
+  // 底部轻微雨水垂流挂痕
+  for (let i = 0; i < 24; i++) {
+    const rx = r() * S, rw = 2 + r() * 6, rh = 30 + r() * 90;
+    const g = ctx.createLinearGradient(0, S - rh, 0, S);
+    g.addColorStop(0, 'rgba(12, 16, 20, 0)');
+    g.addColorStop(1, `rgba(12, 16, 20, ${0.14 + r() * 0.14})`);
+    ctx.fillStyle = g;
+    ctx.fillRect(rx, S - rh, rw, rh);
+  }
+  return toTex(c, { repeat: true, srgb: true });
+}
+
+/**
+ * 2024 校园墙：建筑竖向石材/抹灰分缝贴图（参考图 1）
+ */
+export function makeCampusBayOverlay() {
+  const S = 512;
+  const c = cv(S, S), ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, S, S);
+  // 细雅建筑竖向分格缝
+  ctx.strokeStyle = 'rgba(20, 22, 28, 0.34)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(S * 0.5, 0); ctx.lineTo(S * 0.5, S);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255, 250, 240, 0.12)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(S * 0.5 + 2, 0); ctx.lineTo(S * 0.5 + 2, S);
+  ctx.stroke();
+  // 顶部与底部微弱建筑阴影过渡
+  const topG = ctx.createLinearGradient(0, 0, 0, 56);
+  topG.addColorStop(0, 'rgba(12, 14, 18, 0.36)');
+  topG.addColorStop(1, 'rgba(12, 14, 18, 0)');
+  ctx.fillStyle = topG; ctx.fillRect(0, 0, S, 56);
+  const botG = ctx.createLinearGradient(0, S - 64, 0, S);
+  botG.addColorStop(0, 'rgba(12, 14, 18, 0)');
+  botG.addColorStop(1, 'rgba(12, 14, 18, 0.3)');
+  ctx.fillStyle = botG; ctx.fillRect(0, S - 64, S, 64);
+  return toTex(c, { repeat: true, srgb: true });
+}
+
 /** 加载本地压缩好的 Poly Haven 1K WebP PBR 贴图组(Color + Normal + Roughness)，附带 ready Promise 供首屏就绪门控 */
 export function loadPBRTextures(key, manager, aniso = 8) {
   const loader = new THREE.TextureLoader(manager);

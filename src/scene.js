@@ -9,6 +9,7 @@ import {
   loadPBRTextures, makeWetRoadTextures,
   makePosterTexture, makePaperNormal, makePosterMaterialMaps, makeSoftShadowTexture,
   makeGlowTexture, makeFoliageTexture, makeIvyTextures,
+  makeGlassBlockTexture, makeConcreteFormworkOverlay, makeCampusBayOverlay,
 } from './textures.js';
 
 const mod = (a, n) => ((a % n) + n) % n;
@@ -76,6 +77,9 @@ export class Stage {
     this.glowTex = makeGlowTexture();
     this.foliageTex = makeFoliageTexture();
     this.ivyTex = makeIvyTextures();
+    this.glassBlockTex = makeGlassBlockTexture();
+    this.concreteFormTex = makeConcreteFormworkOverlay();
+    this.campusBayTex = makeCampusBayOverlay();
 
     this.themeNow = {
       skyTop: new THREE.Color(), skyBottom: new THREE.Color(), skyHorizon: new THREE.Color(),
@@ -532,9 +536,13 @@ export class Stage {
         group.add(p);
       });
 
-      // 2025 复古红砖墙专属：墙头压顶石垂挂 + 海报间隙/立柱处的绿色微黄秋夜爬山虎（自动避开所有海报）
-      if (theme.wall === 'panel') {
+      // 2024 / 2025 / 2026 各段专属建筑立面与氛围细化（全部避让海报区域）
+      if (theme.wall === 'campus' && !def.isIntro) {
+        this.addCampusWallDetails(group, L);
+      } else if (theme.wall === 'panel') {
         this.addBrickWallIvy(group, L, items);
+      } else if (theme.wall === 'concrete' && !def.isIntro) {
+        this.addConcreteWallDetails(group, L);
       }
 
       this.scene.add(group);
@@ -560,33 +568,156 @@ export class Stage {
     if (this.streetLife?.loaded) this.streetLife.populateSegments(this.segs, this.lampPosts);
   }
 
-  /** 2025 复古红砖墙专属爬山虎：只挂在墙头压顶石上方留白带、作品间的红砖空隙与分段立柱旁，绝不遮挡海报 */
+  /** 2024 校园蓝调墙细节（参考图 1）：建筑竖向分格缝 + 左侧暖光玻璃砖竖窗 + 右上探出枝叶 */
+  addCampusWallDetails(group, L) {
+    // 1. 建筑竖向石材/抹灰分格缝叠加层
+    const bayTex = this.campusBayTex.clone();
+    bayTex.needsUpdate = true;
+    bayTex.repeat.set(Math.max(2, L / 2.6), 1);
+    const bayMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(L, CONFIG.wallH),
+      new THREE.MeshBasicMaterial({ map: bayTex, transparent: true, opacity: 0.9, depthWrite: false }),
+    );
+    bayMesh.position.set(-L / 2, CONFIG.wallH / 2, CONFIG.wallZ + 0.004);
+    group.add(bayMesh);
+
+    // 2. 顶部压顶石下方深色建筑凹槽线条（增强层次与顶部阴影感）
+    const reveal = new THREE.Mesh(
+      new THREE.BoxGeometry(L, 0.06, 0.06),
+      new THREE.MeshStandardMaterial({ color: '#1b1d24', roughness: 0.9 }),
+    );
+    reveal.position.set(-L / 2, CONFIG.wallH - 0.05, CONFIG.wallZ + 0.03);
+    group.add(reveal);
+
+    // 3. 左侧磨砂玻璃砖暖光竖窗（位于海报起点 u=2.0 左侧安全区 u=0.82）
+    const winU = 0.82, winW = 0.56, winH = 2.68, winY = 1.66;
+    const frameMat = new THREE.MeshStandardMaterial({ color: '#242220', roughness: 0.55, metalness: 0.35 });
+    const recess = new THREE.Mesh(new THREE.BoxGeometry(winW + 0.14, winH + 0.14, 0.09), frameMat);
+    recess.position.set(-winU, winY, CONFIG.wallZ + 0.025);
+    const glass = new THREE.Mesh(
+      new THREE.PlaneGeometry(winW, winH),
+      new THREE.MeshBasicMaterial({ map: this.glassBlockTex }),
+    );
+    glass.position.set(-winU, winY, CONFIG.wallZ + 0.072);
+    // 暖光漫反射光晕（洒在相邻墙面与下方人行道，无额外光源开销）
+    const glowWash = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.4, 3.2),
+      new THREE.MeshBasicMaterial({
+        map: this.glowTex, color: '#ffbe68', transparent: true, opacity: 0.28,
+        blending: THREE.AdditiveBlending, depthWrite: false,
+      }),
+    );
+    glowWash.position.set(-winU, winY - 0.15, CONFIG.wallZ + 0.085);
+    group.add(recess, glass, glowWash);
+
+    // 4. 右上角微探出的树枝剪影（参考图 1 右上角）
+    const branch = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.2, 1.5),
+      new THREE.MeshStandardMaterial({
+        map: this.foliageTex, alphaTest: 0.25, roughness: 0.85, color: '#2a3628', side: THREE.DoubleSide,
+      }),
+    );
+    branch.position.set(-(L - 0.9), CONFIG.wallH - 0.32, CONFIG.wallZ + 0.14);
+    group.add(branch);
+  }
+
+  /** 2026 暗夜清水混凝土墙细节（参考图 2）：安藤风模板缝与对拉螺栓孔 + 左侧工业暗门与暖光竖灯带 */
+  addConcreteWallDetails(group, L) {
+    // 1. 清水混凝土模板拼缝 + 2x2 对拉螺栓孔叠加层
+    const formTex = this.concreteFormTex.clone();
+    formTex.needsUpdate = true;
+    formTex.repeat.set(Math.max(2, L / 2.8), 1.35);
+    const formMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(L, CONFIG.wallH),
+      new THREE.MeshBasicMaterial({ map: formTex, transparent: true, opacity: 0.92, depthWrite: false }),
+    );
+    formMesh.position.set(-L / 2, CONFIG.wallH / 2, CONFIG.wallZ + 0.005);
+    group.add(formMesh);
+
+    // 2. 左侧凹嵌式工业金属暗门 + 右侧竖向暖光灯带（位于海报起点 u=2.0 左侧安全区 u=0.84）
+    const doorU = 0.84, doorW = 0.84, doorH = 2.66, doorY = 1.48;
+    const frameMat = new THREE.MeshStandardMaterial({ color: '#14181f', roughness: 0.65, metalness: 0.45 });
+    const leafMat = new THREE.MeshStandardMaterial({ color: '#232830', roughness: 0.52, metalness: 0.55 });
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.16, doorH + 0.12, 0.11), frameMat);
+    frame.position.set(-doorU, doorY, CONFIG.wallZ + 0.025);
+    const leaf = new THREE.Mesh(new THREE.BoxGeometry(doorW, doorH - 0.06, 0.06), leafMat);
+    leaf.position.set(-doorU, doorY - 0.02, CONFIG.wallZ + 0.055);
+    // 门底百叶通风口
+    for (let li = 0; li < 4; li++) {
+      const slat = new THREE.Mesh(new THREE.BoxGeometry(doorW * 0.66, 0.025, 0.03), frameMat);
+      slat.position.set(-doorU, 0.42 + li * 0.065, CONFIG.wallZ + 0.088);
+      group.add(slat);
+    }
+    // 竖向暖琥珀色 LED 灯带 + 墙面暖色溢光（冷暖撞色核心点睛）
+    const slit = new THREE.Mesh(
+      new THREE.BoxGeometry(0.032, 0.92, 0.03),
+      new THREE.MeshBasicMaterial({ color: '#ffd08a' }),
+    );
+    slit.position.set(-(doorU + doorW * 0.43), doorY + 0.34, CONFIG.wallZ + 0.095);
+    const slitGlow = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.5, 2.2),
+      new THREE.MeshBasicMaterial({
+        map: this.glowTex, color: '#ffae52', transparent: true, opacity: 0.32,
+        blending: THREE.AdditiveBlending, depthWrite: false,
+      }),
+    );
+    slitGlow.position.set(-(doorU + doorW * 0.46), doorY + 0.25, CONFIG.wallZ + 0.105);
+    group.add(frame, leaf, slit, slitGlow);
+  }
+
+  /** 2025 复古红砖墙专属爬山虎：双层立体叶丛 + 砖墙真实投影，只挂在压顶石、空隙与立柱旁，绝不遮挡海报 */
   addBrickWallIvy(group, L, items) {
-    const makeCluster = (tex, w, h, uPos, topY, zOff = 0.045, flipX = false) => {
+    const makeCurvedGeo = (w, h, uPos, liftMul = 1) => {
       const geo = new THREE.PlaneGeometry(w, h, 4, 5);
       const pos = geo.attributes.position;
       for (let i = 0; i < pos.count; i++) {
         const nx = pos.getX(i) / (w / 2);
-        const ny = pos.getY(i) / (h / 2); // +1=顶, -1=底
-        // 顶部略微探出压顶石，中部紧贴砖墙，梢头自然微微离墙垂落
-        const topLip = Math.max(0, ny - 0.55) * 0.14;
-        const tipLift = Math.max(0, -ny - 0.35) * 0.06;
-        const ripple = Math.sin(nx * 2.4 + uPos) * 0.015;
+        const ny = pos.getY(i) / (h / 2);
+        const topLip = Math.max(0, ny - 0.55) * 0.16 * liftMul;
+        const tipLift = Math.max(0, -ny - 0.35) * 0.08 * liftMul;
+        const ripple = Math.sin(nx * 2.6 + uPos) * 0.022 * liftMul;
         pos.setZ(i, topLip + tipLift + ripple);
       }
       geo.computeVertexNormals();
-      const mat = new THREE.MeshStandardMaterial({
-        map: tex,
-        alphaTest: 0.32,
-        roughness: 0.68,
-        metalness: 0.02,
-        side: THREE.DoubleSide,
-      });
-      const mesh = new THREE.Mesh(geo, mat);
-      if (flipX) mesh.scale.x = -1;
-      mesh.position.set(-uPos, topY - h / 2, CONFIG.wallZ + zOff);
-      mesh.receiveShadow = true;
-      group.add(mesh);
+      return geo;
+    };
+
+    const makeCluster = (tex, w, h, uPos, topY, zOff = 0.055, flipX = false, thick = false) => {
+      // 1. 投射在红砖墙面上的真实剪影柔影（向右下微偏移，匹配高处路灯受光方向）
+      const shadowMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(w * 1.03, h * 1.03),
+        new THREE.MeshBasicMaterial({
+          map: tex, color: '#050404', transparent: true, opacity: 0.46, depthWrite: false,
+        }),
+      );
+      if (flipX) shadowMesh.scale.x = -1;
+      shadowMesh.position.set(-uPos - 0.045, topY - h / 2 - 0.085, CONFIG.wallZ + 0.012);
+      group.add(shadowMesh);
+
+      // 2. 厚重处增加一层暗部底叶（制造前后重叠的 3D 植物体积感）
+      if (thick) {
+        const backMesh = new THREE.Mesh(
+          makeCurvedGeo(w * 0.98, h * 0.97, uPos + 1.3, 0.7),
+          new THREE.MeshStandardMaterial({
+            map: tex, color: '#6b7562', alphaTest: 0.32, roughness: 0.78, side: THREE.DoubleSide,
+          }),
+        );
+        if (flipX) backMesh.scale.x = -1;
+        backMesh.position.set(-uPos + 0.03, topY - h / 2 - 0.02, CONFIG.wallZ + Math.max(0.025, zOff - 0.024));
+        group.add(backMesh);
+      }
+
+      // 3. 前景受光主叶丛
+      const frontMesh = new THREE.Mesh(
+        makeCurvedGeo(w, h, uPos, 1.0),
+        new THREE.MeshStandardMaterial({
+          map: tex, alphaTest: 0.32, roughness: 0.62, metalness: 0.02, side: THREE.DoubleSide,
+        }),
+      );
+      if (flipX) frontMesh.scale.x = -1;
+      frontMesh.position.set(-uPos, topY - h / 2, CONFIG.wallZ + zOff);
+      frontMesh.receiveShadow = true;
+      group.add(frontMesh);
     };
 
     // 1. 收集所有海报的横向安全区，找出作品之间的红砖空隙
@@ -604,28 +735,27 @@ export class Stage {
       if (L - rightStart > 0.7) gaps.push({ start: rightStart, end: L - 0.35 });
     }
 
-    // 2. 在红砖空隙处垂挂较深的爬山虎藤帘（可自然垂落至 y≈1.5~2.3，完全不碰海报）
+    // 2. 在红砖空隙处垂挂双层立体爬山虎藤帘（带砖墙投影，完全不碰海报）
     gaps.forEach((gap, gi) => {
       const gw = gap.end - gap.start;
       const centerU = (gap.start + gap.end) / 2;
       const vineW = Math.min(1.65, Math.max(0.85, gw * 1.08));
       const vineH = 1.45 + (gi % 2) * 0.45;
       const tex = gi % 2 === 0 ? this.ivyTex.drapeA : this.ivyTex.drapeB;
-      makeCluster(tex, vineW, vineH, centerU, CONFIG.wallH + 0.12, 0.055, gi % 2 === 1);
+      makeCluster(tex, vineW, vineH, centerU, CONFIG.wallH + 0.12, 0.068, gi % 2 === 1, true);
     });
 
-    // 3. 墙头压顶石沿线点缀 3~4 处浅垂绿藤（仅垂到海报上方留白带，营造连贯秋夜氛围）
+    // 3. 墙头压顶石沿线点缀浅垂绿藤（同样带投影）
     const topStops = Math.max(3, Math.floor(L / 4.2));
     for (let i = 0; i < topStops; i++) {
       const u = 1.6 + (i + 0.4) * ((L - 3.2) / topStops);
-      // 跳过已经挂了深藤的空隙中心附近
       if (gaps.some((g) => Math.abs((g.start + g.end) / 2 - u) < 1.1)) continue;
       const tex = i % 2 === 0 ? this.ivyTex.drapeB : this.ivyTex.drapeA;
-      makeCluster(tex, 1.55, 0.68, u, CONFIG.wallH + 0.14, 0.06, i % 2 === 0);
+      makeCluster(tex, 1.55, 0.68, u, CONFIG.wallH + 0.14, 0.068, i % 2 === 0, false);
     }
 
-    // 4. 最右侧分段混凝土立柱顶部斜攀一簇爬山虎，自然过渡到 2026 段
-    makeCluster(this.ivyTex.corner, 1.35, 1.55, L - 0.52, CONFIG.wallH + 0.16, 0.24, false);
+    // 4. 最右侧分段混凝土立柱顶部斜攀一簇双层爬山虎
+    makeCluster(this.ivyTex.corner, 1.35, 1.55, L - 0.52, CONFIG.wallH + 0.16, 0.25, false, true);
   }
 
   /** 路边趣味环境道具：木条铸铁长椅、街头垃圾桶、路边蹲坐晃尾巴小猫(后续也可直接替换为你的 GLB 模型) */
@@ -770,8 +900,9 @@ export class Stage {
     const wearPool = hasSubtleWear ? maps.wear.subtle : maps.wear.clean;
     const wear = wearPool[seed % wearPool.length];
 
+    const is2024Campus = wallType === 'campus' && !isCollage;
     const matOpts = {
-      color: wallType === 'panel' && !isCollage ? '#f8f3eb' : '#ffffff',
+      color: is2024Campus ? '#dfdbd2' : (wallType === 'panel' && !isCollage ? '#f8f3eb' : '#ffffff'),
       map: it.tex,
       normalMap,
       normalScale: new THREE.Vector2(normalScale, normalScale),
@@ -787,6 +918,19 @@ export class Stage {
     }
 
     const mat = new THREE.MeshStandardMaterial(matOpts);
+    // 仅针对 2024 校园墙白底海报：适度提升对比度(1.18x)与饱和度(1.28x)，彻底告别发白失色
+    if (is2024Campus) {
+      mat.onBeforeCompile = (shader) => {
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <map_fragment>',
+          `#include <map_fragment>
+          vec3 _c = diffuseColor.rgb;
+          _c = clamp((_c - 0.5) * 1.18 + 0.5, 0.0, 1.0);
+          float _l = dot(_c, vec3(0.2126, 0.7152, 0.0722));
+          diffuseColor.rgb = clamp(mix(vec3(_l), _c, 1.28), 0.0, 1.0);`,
+        );
+      };
+    }
     const mesh = new THREE.Mesh(geo, mat);
     mesh.receiveShadow = true;
     mesh.userData.poster = g;
