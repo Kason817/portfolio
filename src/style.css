@@ -802,6 +802,10 @@ body.page-open #subtitle { opacity: 0; }
   html, body { height: 100dvh; }
   #nav a i, #hint { display: none; }
   .about, .adm-split { grid-template-columns: 1fr; }
+  .about-txt { padding-left: 0; }
+  .cols { grid-template-columns: 1fr; gap: 22px; max-width: none; }
+  .sk { display: flex; flex-wrap: wrap; gap: 8px 12px; border-top: 1px solid var(--line); padding-top: 12px; }
+  .sk li { border-top: 0; padding: 5px 12px; border: 1px solid rgba(255, 255, 255, .16); font-size: 12.5px; }
   .work-list li { grid-template-columns: 40px 1fr 60px; } .work-list .c { display: none; }
 
   /* 简历底栏适当上移，避开手机浏览器底部工具栏 */
@@ -833,9 +837,9 @@ body.page-open #subtitle { opacity: 0; }
   #nav a { font-size: 14.5px; letter-spacing: .05em; white-space: nowrap; }
   #nav a::after { bottom: -13px; }
 
-  /* 蓝框：开场交互字幕放在小人脚底路沿正下方路面带，绝不挡腿也不压底部大字 */
+  /* 蓝框：开场交互字幕与马路边排水井平齐，不挡脚也不压底部大字 */
   #subtitle {
-    top: 66.5%; bottom: auto;
+    top: 61.5%; bottom: auto;
     font-size: 12.5px; letter-spacing: .1em;
     max-width: 92vw; white-space: nowrap; text-align: center;
   }
@@ -877,8 +881,8 @@ body.page-open #subtitle { opacity: 0; }
   #bottomBar { right: max(20px, env(safe-area-inset-right)); bottom: 16px; gap: 8px; }
   #timeline { width: min(36vw, 320px); }
   .tl-y { font-size: 12px; margin-bottom: 5px; }
-  /* 横屏开场字幕同样放在脚底路沿正下方地面处，高于底部进度条、完全不重叠 */
-  #subtitle { top: 73%; bottom: auto; font-size: 12.5px; letter-spacing: .12em; }
+  /* 横屏开场字幕与马路边排水井平齐（位于脚底路沿下方、进度条上方） */
+  #subtitle { top: 79.5%; bottom: auto; font-size: 12.5px; letter-spacing: .12em; }
   .p-resume .resume-cap, .p-contact .resume-cap { bottom: 14px; }
 
   /* 横屏「关于」页：左右顶边对齐，左侧紧贴顶部不留空，右侧经历与技能分行横向展开 */
