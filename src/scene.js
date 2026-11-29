@@ -582,45 +582,45 @@ export class Stage {
     const cap = new THREE.Mesh(new THREE.SphereGeometry(0.065, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), metal);
     cap.position.set(0, 0.04, 0.125);
 
-    // 暖金发光灯底
+    // 暖金发光灯底（克制柔和不刺眼）
     const bulb = new THREE.Mesh(
       new THREE.CircleGeometry(0.068, 14),
-      new THREE.MeshBasicMaterial({ color: '#ffe5ad' }),
+      new THREE.MeshBasicMaterial({ color: '#f0cb88' }),
     );
     bulb.rotation.x = Math.PI / 2;
     bulb.position.set(0, -0.081, 0.125);
 
-    // 洒在墙面上的柔和下照扇形光斑（零阴影开销，柔和自然）
+    // 洒在墙面上的柔和下照扇形光斑
     const wash = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.35, 1.95),
+      new THREE.PlaneGeometry(1.15, 1.65),
       new THREE.MeshBasicMaterial({
         map: this.glowTex,
-        color: '#ffbe6b',
+        color: '#f2b163',
         transparent: true,
-        opacity: 0.34,
+        opacity: 0.16,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       }),
     );
-    wash.position.set(0, -0.78, 0.018);
+    wash.position.set(0, -0.68, 0.018);
 
-    // 紧邻灯罩下方的暖光核心柔晕
+    // 紧邻灯罩下方的微弱暖光柔晕
     const halo = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.65, 0.65),
+      new THREE.PlaneGeometry(0.52, 0.52),
       new THREE.MeshBasicMaterial({
         map: this.glowTex,
-        color: '#ffd996',
+        color: '#f5cc84',
         transparent: true,
-        opacity: 0.45,
+        opacity: 0.22,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       }),
     );
     halo.position.set(0, -0.14, 0.03);
 
-    // 短距柔和氛围点光源（仅照亮周围 3.2 单位的墙面纹理与地面，不影响性能）
-    const pt = new THREE.PointLight('#ffbd6b', 2.4, 3.4, 1.8);
-    pt.position.set(0, -0.18, 0.32);
+    // 短距极柔和氛围点光源
+    const pt = new THREE.PointLight('#f5b466', 0.95, 2.6, 2.0);
+    pt.position.set(0, -0.18, 0.28);
 
     g.add(base, arm, hood, cap, bulb, wash, halo, pt);
     return g;
