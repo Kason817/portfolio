@@ -347,8 +347,9 @@ window.addEventListener('keydown', (e) => {
 function playCinemaSubtitles() {
   const el = $('#subtitle');
   if (!el) return;
+  const isMob = window.innerWidth <= 860 || (navigator.maxTouchPoints || 0) > 0 || window.matchMedia('(pointer: coarse)').matches;
   const lines = [
-    '滚动鼠标滚轮，可加速前行或时光倒带',
+    isMob ? '手指左右滑动，可加速前行或时光倒带' : '滚动鼠标滚轮，可加速前行或时光倒带',
     '点击墙面海报，展开完整作品集档案',
     '点击小人互动，星标代表作前他会停步思考',
   ];
