@@ -52,18 +52,18 @@ const profile = raw.profile;
 
 let count = 0;
 
-// 1. 解包总览满印海报墙
+// 1. 解包总览满印海报墙（3D 墙面专用 1024px 轻量化 WebP）
 if (Array.isArray(worksData?.introWall)) {
   for (let i = 0; i < worksData.introWall.length; i++) {
     const it = worksData.introWall[i];
     if (it?.src?.startsWith('data:')) {
-      it.src = await saveImageWebP(it.src, `intro/intro_${String(i + 1).padStart(2, '0')}.webp`, { maxDim: 1600, quality: 86 });
+      it.src = await saveImageWebP(it.src, `intro/intro_${String(i + 1).padStart(2, '0')}.webp`, { maxDim: 1024, quality: 82 });
       count++;
     }
   }
 }
 
-// 2. 解包各年份作品封面（含多连展板）与 Behance 高清长图
+// 2. 解包各年份作品封面（含多连展板，3D 墙面 1024px 轻量化）与 Behance 高清长图（3200px 超清）
 for (const y of (worksData?.years || [])) {
   for (const w of (y.works || [])) {
     const safeId = String(w.id || `${y.year}-${count}`).replace(/[^a-zA-Z0-9_-]/g, '_');
@@ -71,13 +71,13 @@ for (const y of (worksData?.years || [])) {
     if (Array.isArray(w.posters) && w.posters.length) {
       for (let pi = 0; pi < w.posters.length; pi++) {
         if (w.posters[pi]?.startsWith('data:')) {
-          w.posters[pi] = await saveImageWebP(w.posters[pi], `works/${safeId}/cover_${String(pi + 1).padStart(2, '0')}.webp`, { maxDim: 2048, quality: 90 });
+          w.posters[pi] = await saveImageWebP(w.posters[pi], `works/${safeId}/cover_${String(pi + 1).padStart(2, '0')}.webp`, { maxDim: 1024, quality: 84 });
           count++;
         }
       }
       w.poster = w.posters[0] || null;
     } else if (w.poster?.startsWith('data:')) {
-      w.poster = await saveImageWebP(w.poster, `works/${safeId}/cover_01.webp`, { maxDim: 2048, quality: 90 });
+      w.poster = await saveImageWebP(w.poster, `works/${safeId}/cover_01.webp`, { maxDim: 1024, quality: 84 });
       count++;
     }
     // Behance 详情长图（保留高清文字，不压缩尺寸上限过大，质量 92）

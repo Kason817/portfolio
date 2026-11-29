@@ -565,19 +565,30 @@ export function makeSoftShadowTexture() {
   return toTex(c, { srgb: false });
 }
 
-/** 加载本地压缩好的 Poly Haven 1K WebP PBR 贴图组(Color + Normal + Roughness) */
+/** 加载本地压缩好的 Poly Haven 1K WebP PBR 贴图组(Color + Normal + Roughness)，附带 ready Promise 供首屏就绪门控 */
 export function loadPBRTextures(key, manager, aniso = 8) {
   const loader = new THREE.TextureLoader(manager);
+  const promises = [];
   const load = (suffix, srgb) => {
-    const t = loader.load(`assets/pbr/${key}_${suffix}.webp`);
+    let resolveDone;
+    promises.push(new Promise((res) => { resolveDone = res; }));
+    const t = loader.load(
+      `assets/pbr/${key}_${suffix}.webp`,
+      () => resolveDone(),
+      undefined,
+      () => resolveDone(),
+    );
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.anisotropy = aniso;
     t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
     return t;
   };
-  return {
-    map: load('diff', true),
-    normalMap: load('nor', false),
-    roughnessMap: load('rough', false),
-  };
+  const map = load('diff', true);
+  const normalMap = load('nor', false);
+  const roughnessMap = load('rough', false);
+  const ready = Promise.race([
+    Promise.all(promises),
+    new Promise((res) => setTimeout(res, 6000)),
+  ]);
+  return { map, normalMap, roughnessMap, ready };
 }

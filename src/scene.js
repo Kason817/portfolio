@@ -98,8 +98,13 @@ export class Stage {
   }
 
   async init() {
-    await this.buildSegments();
-    const charData = await loadCharacterModel(this.manager);
+    // 首屏关键资产全并发加载：3D 墙面与总览海报 + 主角 IP + 首屏地面/墙体 PBR + 植被箱/路桩，大幅提速且零闪变
+    const [, charData] = await Promise.all([
+      this.buildSegments(),
+      loadCharacterModel(this.manager),
+      this._staticPBRReady || Promise.resolve(),
+      this.streetLife.preloadCoreProps(),
+    ]);
     this.walker = new Walker(charData);
     this.walker.root.position.set(0, 0, 0.02);
     this.scene.add(this.walker.root);
@@ -112,7 +117,7 @@ export class Stage {
     this.scene.add(blob);
 
     this.updateWorld(0);
-    // 后台异步加载麻雀/小猫/长椅/两款垃圾桶拟人模型，并传入路灯坐标自动避让防遮挡
+    // 先把预加载好的植被箱/路桩/排水格栅立刻上场，再后台并发加载鸟类/小猫/长椅/垃圾桶拟人
     this.streetLife.loadAll(this.segs, this.lampPosts);
     this.renderer.setAnimationLoop(() => this.tick());
   }
@@ -174,9 +179,13 @@ export class Stage {
     kerb.position.set(0, -0.055, 0.62); kerb.receiveShadow = true;
     this.scene.add(walk, kerb);
 
-    // 高清 1024x512 水面倒影 + 隔帧刷新(仅透过上方水滩孔洞呈现，真实雨后积水感)
+    // 移动端自动降为 512x256 倒影省电防发烫，桌面端保持高清 1024x512 + 隔帧刷新
+    const isMobileGPU = window.innerWidth <= 820 || (navigator.maxTouchPoints || 0) > 0;
     this.reflector = new Reflector(new THREE.PlaneGeometry(36, 7.0), {
-      clipBias: 0.003, textureWidth: 1024, textureHeight: 512, color: 0xb0bccd,
+      clipBias: 0.003,
+      textureWidth: isMobileGPU ? 512 : 1024,
+      textureHeight: isMobileGPU ? 256 : 512,
+      color: 0xb0bccd,
     });
     const origBeforeRender = this.reflector.onBeforeRender;
     let refFrame = 0;
@@ -205,6 +214,7 @@ export class Stage {
     roadOverlay.position.set(0, -0.125, 4.21);
     roadOverlay.receiveShadow = true;
     this.scene.add(roadOverlay);
+    this._staticPBRReady = Promise.all([sw.ready, this.trimPBR.ready, asp.ready]);
   }
 
   /** 柔和路灯(无刺眼光污染) */
@@ -282,11 +292,14 @@ export class Stage {
     return bg;
   }
 
-  async loadImage(url) {
+  async loadImage(url, timeoutMs = 8000) {
     if (!url) return null;
-    const tex = await new Promise((res) => {
-      new THREE.TextureLoader(this.manager).load(url, res, undefined, () => res(null));
-    });
+    const tex = await Promise.race([
+      new Promise((res) => {
+        new THREE.TextureLoader(this.manager).load(url, res, undefined, () => res(null));
+      }),
+      new Promise((res) => setTimeout(() => res(null), timeoutMs)),
+    ]);
     if (!tex) return null;
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = this.maxAniso;
@@ -315,13 +328,13 @@ export class Stage {
         src: null, seed: seedCounter++, featured: false, isIntro: true, shape: 'portrait',
       });
     }
-    for (const it of introPool) {
+    await Promise.all(introPool.map(async (it) => {
       let tex = it.src ? await this.loadImage(it.src) : null;
       if (!tex) tex = makePosterTexture(it.seed, it.shape || 'portrait');
       it.tex = tex;
       const img = tex.image;
       it.aspect = img && img.width ? img.width / img.height : 0.707;
-    }
+    }));
     out.push({
       key: 'intro', label: '总览', year: '总览', isIntro: true,
       headline: ['用设计，', '记录走过的每一年。'],
@@ -364,8 +377,7 @@ export class Stage {
           src: null, pages: [], starred: false, seed: seedCounter++, featured: false, placeholder: true,
         });
       }
-      for (let k = 0; k < items.length; k++) {
-        const it = items[k];
+      await Promise.all(items.map(async (it, k) => {
         const shape = it.src ? 'custom' : defaultShapes[(yi + k) % defaultShapes.length];
         it.shape = shape;
         let tex = it.src ? await this.loadImage(it.src) : null;
@@ -374,7 +386,7 @@ export class Stage {
         const img = tex.image;
         // 真实读取上传图片的宽高比(A3 竖版约 0.707，宽连板如 2.0~3.2 全部自适应)
         it.aspect = img && img.width ? img.width / img.height : 0.707;
-      }
+      }));
       out.push({
         key: String(y.year), label: String(y.year), year: y.year, isIntro: false,
         headline: y.headline || [`${y.year}。`, '持续创作中。'],
@@ -987,10 +999,12 @@ export class Stage {
   resize() {
     const w = window.innerWidth, h = window.innerHeight;
     this.renderer.setSize(w, h, false);
-    const aspect = w / h;
+    const aspect = w / Math.max(1, h);
     this.camera.aspect = aspect;
     const c = CONFIG.camera;
-    const fovW = 2 * Math.atan(c.minVisibleWidth / 2 / (aspect * c.dist)) * 180 / Math.PI;
+    // 手机竖屏拉近取景（minVisibleWidth 从 8.6 收到 5.2，小人与海报放大约 1.6 倍）；矮横屏微调视野更舒展
+    const visW = aspect < 0.82 ? 5.2 : (h <= 520 && aspect > 1.35 ? 7.8 : c.minVisibleWidth);
+    const fovW = 2 * Math.atan(visW / 2 / (aspect * c.dist)) * 180 / Math.PI;
     this.camera.fov = Math.max(c.fov, fovW);
     this.camera.updateProjectionMatrix();
   }

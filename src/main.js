@@ -137,6 +137,26 @@ $('#pause').addEventListener('click', () => {
   stage.setPaused(userPaused);
   $('#pause').classList.toggle('on', userPaused);
 });
+
+// 移动端支持 Fullscreen API 的浏览器显示极简全屏切换按钮（iOS/微信不支持时自动隐藏）
+const fsBtn = $('#fsBtn');
+const canFS = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+const isTouchDevice = (navigator.maxTouchPoints || 0) > 0 || window.matchMedia('(pointer: coarse)').matches;
+if (fsBtn && canFS && isTouchDevice) {
+  fsBtn.hidden = false;
+  fsBtn.addEventListener('click', async () => {
+    try {
+      if (document.fullscreenElement || document.webkitFullscreenElement) {
+        await (document.exitFullscreen?.() || document.webkitExitFullscreen?.());
+      } else {
+        await (document.documentElement.requestFullscreen?.() || document.documentElement.webkitRequestFullscreen?.());
+      }
+    } catch {}
+  });
+  const syncFS = () => fsBtn.classList.toggle('on', !!(document.fullscreenElement || document.webkitFullscreenElement));
+  document.addEventListener('fullscreenchange', syncFS);
+  document.addEventListener('webkitfullscreenchange', syncFS);
+}
 document.querySelectorAll('#nav a').forEach((a) => a.addEventListener('click', (e) => {
   e.preventDefault();
   openPage(a.dataset.page, ctx);
@@ -151,7 +171,27 @@ $('#starTip').addEventListener('click', () => {
 });
 
 window.addEventListener('pointermove', (e) => stage?.setPointer(e.clientX, e.clientY), { passive: true });
+
+// 手机端触控左右滑动控制街景前行/倒带（轻点依然触发点击海报或小人互动）
+let touchStartX = 0, touchLastX = 0, touchMoved = 0, touchingStage = false;
+$('#stage').addEventListener('touchstart', (e) => {
+  if (isPageOpen() || isViewerOpen() || admin?.open || e.touches.length !== 1) return;
+  touchingStage = true;
+  touchStartX = touchLastX = e.touches[0].clientX;
+  touchMoved = 0;
+}, { passive: true });
+$('#stage').addEventListener('touchmove', (e) => {
+  if (!touchingStage || e.touches.length !== 1) return;
+  const x = e.touches[0].clientX;
+  const dx = x - touchLastX;
+  touchLastX = x;
+  touchMoved += Math.abs(dx);
+  if (touchMoved > 6) stage?.addBoost(-dx * 0.028);
+}, { passive: true });
+$('#stage').addEventListener('touchend', () => { touchingStage = false; }, { passive: true });
+
 $('#stage').addEventListener('click', () => {
+  if (touchMoved > 10) { touchMoved = 0; return; }
   if (!isPageOpen() && !isViewerOpen() && !admin?.open) stage?.clickAt();
 });
 window.addEventListener('wheel', (e) => {
@@ -159,11 +199,83 @@ window.addEventListener('wheel', (e) => {
   stage?.addBoost(e.deltaY * 0.004);
 }, { passive: true });
 
+// 隐藏手机模拟预览模式（仅桌面端 Ctrl + Shift + M 呼出，页面零提示）
+let mobSimEl = null;
+function toggleMobilePreview() {
+  if (window.self !== window.top) return; // 避免 iframe 内递归嵌套
+  if (mobSimEl) {
+    mobSimEl.remove();
+    mobSimEl = null;
+    document.body.classList.remove('mobsim-open');
+    stage?.setPaused(userPaused);
+    return;
+  }
+  document.body.classList.add('mobsim-open');
+  stage?.setPaused(true);
+  const el = document.createElement('div');
+  el.id = 'mobSimModal';
+  el.innerHTML = `
+    <div class="ms-bar">
+      <b>MOBILE PREVIEW</b>
+      <div class="ms-presets">
+        <button type="button" class="on" data-w="390" data-h="844">iPhone 竖屏 390×844</button>
+        <button type="button" data-w="844" data-h="390">iPhone 横屏 844×390</button>
+        <button type="button" data-w="375" data-h="667">小屏竖屏 375×667</button>
+      </div>
+      <button type="button" class="ms-close" id="msClose">退出预览 ESC ×</button>
+    </div>
+    <div class="ms-stage">
+      <div class="ms-device" id="msDevice" style="width:390px;height:844px;">
+        <iframe src="${location.href}" title="手机预览"></iframe>
+      </div>
+    </div>`;
+  document.body.appendChild(el);
+  mobSimEl = el;
+  const dev = el.querySelector('#msDevice');
+  const fitScale = () => {
+    const w = parseFloat(dev.style.width), h = parseFloat(dev.style.height);
+    const maxW = window.innerWidth - 48, maxH = window.innerHeight - 96;
+    const s = Math.min(1, maxW / w, maxH / h);
+    dev.style.transform = `scale(${s.toFixed(3)})`;
+  };
+  fitScale();
+  const onResize = () => fitScale();
+  window.addEventListener('resize', onResize);
+  el.querySelectorAll('.ms-presets button').forEach((btn) => {
+    btn.onclick = () => {
+      el.querySelectorAll('.ms-presets button').forEach((b) => b.classList.toggle('on', b === btn));
+      dev.style.width = btn.dataset.w + 'px';
+      dev.style.height = btn.dataset.h + 'px';
+      fitScale();
+    };
+  });
+  const close = () => {
+    window.removeEventListener('resize', onResize);
+    if (mobSimEl) {
+      mobSimEl.remove();
+      mobSimEl = null;
+      document.body.classList.remove('mobsim-open');
+      stage?.setPaused(userPaused);
+    }
+  };
+  el.querySelector('#msClose').onclick = close;
+}
+
 window.addEventListener('keydown', (e) => {
   // 隐藏全站管理面板快捷键：Ctrl + Shift + E
   if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'e') {
     e.preventDefault();
     admin?.toggle();
+    return;
+  }
+  // 隐藏手机模拟预览模式快捷键：Ctrl + Shift + M
+  if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'm') {
+    e.preventDefault();
+    toggleMobilePreview();
+    return;
+  }
+  if (mobSimEl) {
+    if (e.key === 'Escape') toggleMobilePreview();
     return;
   }
   if (admin?.open) {

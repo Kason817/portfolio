@@ -200,7 +200,6 @@ export function mountCompactFanDeck(root, profile) {
 
   root.innerHTML = `
     <div class="cfan-head">
-      <span class="cfan-kicker">HONORS · ${String(list.length).padStart(2, '0')}</span>
       <span class="cfan-hint">左右拖拽翻阅 · 点击放大</span>
     </div>
     <div class="fan-viewport cfan-viewport" id="fanViewport">

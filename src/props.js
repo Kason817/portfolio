@@ -94,16 +94,36 @@ export class StreetLifeManager {
     this.loaded = false;
   }
 
+  /** 首屏前预加载近景静物（植被花槽/路桩/排水格栅），避免进场后凭空弹出 */
+  async preloadCoreProps() {
+    const load = (url) => this.loader.loadAsync(url).catch((e) => { console.warn('[props] skip', url, e); return null; });
+    const [planterGltf, bollardGltf, drainGltf] = await Promise.race([
+      Promise.all([
+        load('assets/models/planter.glb'),
+        load('assets/models/bollard.glb'),
+        load('assets/models/drain.glb'),
+      ]),
+      new Promise((res) => setTimeout(() => res([null, null, null]), 5500)),
+    ]);
+    if (planterGltf) this.assets.planter = normalizeModel(planterGltf.scene, 0.48).wrap;
+    if (bollardGltf) this.assets.bollard = normalizeModel(bollardGltf.scene, 0.72).wrap;
+    if (drainGltf) this.assets.drain = normalizeModel(drainGltf.scene, 0.048).wrap;
+  }
+
   async loadAll(segs, lampPosts = []) {
+    // 若首屏已预加载花槽/路桩/排水格栅，先立刻挂上舞台
+    if (this.assets.planter || this.assets.bollard || this.assets.drain) {
+      this.populateSegments(segs, lampPosts);
+    }
     const load = (url) => this.loader.loadAsync(url).catch((e) => { console.warn('[props] skip', url, e); return null; });
     const [catGltf, benchGltf, bin1Gltf, bin2Gltf, planterGltf, bollardGltf, drainGltf, ...birdGltfs] = await Promise.all([
       load('assets/models/cat.glb'),
       load('assets/models/bench.glb'),
       load('assets/models/bin_1.glb'),
       load('assets/models/bin_2.glb'),
-      load('assets/models/planter.glb'),
-      load('assets/models/bollard.glb'),
-      load('assets/models/drain.glb'),
+      this.assets.planter ? Promise.resolve(null) : load('assets/models/planter.glb'),
+      this.assets.bollard ? Promise.resolve(null) : load('assets/models/bollard.glb'),
+      this.assets.drain ? Promise.resolve(null) : load('assets/models/drain.glb'),
       ...BIRD_SPECIES.map((s) => load(s.url)),
     ]);
 
