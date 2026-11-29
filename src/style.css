@@ -351,7 +351,7 @@ body.page-open #subtitle { opacity: 0; }
 
 .clue-board {
   position: relative; z-index: 2;
-  width: min(86vw, 1020px); height: min(73vh, 610px);
+  width: 1020px; height: 610px; flex-shrink: 0;
   border-radius: 8px;
   border: 14px solid #3c2618;
   box-shadow:
@@ -812,13 +812,7 @@ body.page-open #subtitle { opacity: 0; }
   }
   .p-resume .rc-left em { display: none; }
 
-  /* 联系软木线索板：保持原横板比例与内部排版，按屏宽等比缩放 */
-  .clue-board {
-    width: 94vw;
-    height: calc(94vw * 0.598);
-    max-height: 66dvh;
-    border-width: 8px;
-  }
+  /* 联系软木线索板：固定 1020×610 原设计画布由 JS 整体等比 scale 缩放，确保便签/照片/红线与电脑端 100% 一致 */
   .p-contact .resume-cap {
     bottom: calc(36px + env(safe-area-inset-bottom));
     left: 18px; right: 18px; font-size: 10.5px; letter-spacing: .1em;
@@ -839,11 +833,11 @@ body.page-open #subtitle { opacity: 0; }
   #nav a { font-size: 14.5px; letter-spacing: .05em; white-space: nowrap; }
   #nav a::after { bottom: -13px; }
 
-  /* 蓝框：开场交互字幕放在人行道下方、水滩上方空白带，绝不压到底部大字 */
+  /* 蓝框：开场交互字幕放在小人脚底路沿正下方路面带，绝不挡腿也不压底部大字 */
   #subtitle {
-    top: 56%; bottom: auto;
-    font-size: 13px; letter-spacing: .12em;
-    max-width: 90vw; white-space: normal; text-align: center;
+    top: 66.5%; bottom: auto;
+    font-size: 12.5px; letter-spacing: .1em;
+    max-width: 92vw; white-space: nowrap; text-align: center;
   }
 
   /* 底部清晰上下分层：大字在上方，全宽年份进度条在最底，彻底告别重叠 */
@@ -883,8 +877,30 @@ body.page-open #subtitle { opacity: 0; }
   #bottomBar { right: max(20px, env(safe-area-inset-right)); bottom: 16px; gap: 8px; }
   #timeline { width: min(36vw, 320px); }
   .tl-y { font-size: 12px; margin-bottom: 5px; }
-  #subtitle { bottom: 18px; font-size: 13px; }
-  .p-resume .resume-cap, .p-contact .resume-cap { bottom: 16px; }
+  /* 横屏开场字幕同样放在脚底路沿正下方地面处，高于底部进度条、完全不重叠 */
+  #subtitle { top: 73%; bottom: auto; font-size: 12.5px; letter-spacing: .12em; }
+  .p-resume .resume-cap, .p-contact .resume-cap { bottom: 14px; }
+
+  /* 横屏「关于」页：左右顶边对齐，左侧紧贴顶部不留空，右侧经历与技能分行横向展开 */
+  #page.p-about .page-close { top: 46px; left: 20px; }
+  .about {
+    grid-template-columns: minmax(250px, 38%) minmax(0, 1fr);
+    align-items: start;
+    gap: 28px;
+    padding: 40px 28px 28px;
+  }
+  .about-left { gap: 8px; }
+  .about-3d { height: 220px; max-width: 280px; }
+  .cfan-viewport { height: 142px !important; }
+  .cfan-card { width: 156px !important; }
+  .about-txt { padding-left: 0; }
+  .about-txt .pg-title { font-size: 36px; margin-bottom: 14px; }
+  .about-txt .pg-title i { font-size: 16px; }
+  .about-txt h3 { font-size: 24px; margin-bottom: 12px; }
+  .lead { font-size: 13px; line-height: 1.75; margin-bottom: 20px; }
+  .cols { grid-template-columns: 1fr; gap: 18px; max-width: none; }
+  .sk { display: flex; flex-wrap: wrap; gap: 8px 14px; border-top: 1px solid var(--line); padding-top: 10px; }
+  .sk li { border-top: 0; padding: 4px 10px; border: 1px solid rgba(255, 255, 255, .16); font-size: 12px; }
 }
 
 @media (hover: none) { html, body, a, button { cursor: auto; } #cursor { display: none; } }

@@ -398,8 +398,21 @@ function renderContact(root, ctx) {
   const stageEl = root.querySelector('#clueStage');
   const svg = root.querySelector('#clueSvg');
 
-  // 实时测量每一颗图钉圆心相对于 board 的精确坐标，绘制从图钉穿过的红线
+  // 实时计算等比缩放比例（保证手机竖屏/横屏下软木线索板与电脑端 1020×610 100% 同比例缩放，便签与照片不错位不拉伸）
+  let boardScale = 1;
+  const updateBoardScale = () => {
+    const sw = stageEl.clientWidth || window.innerWidth;
+    const sh = stageEl.clientHeight || window.innerHeight;
+    const isShort = sh <= 520;
+    const maxW = sw * (sw <= 640 ? 0.94 : 0.88);
+    const maxH = sh * (isShort ? 0.72 : 0.75);
+    boardScale = Math.min(1, maxW / 1020, maxH / 610);
+  };
+  updateBoardScale();
+
+  // 实时测量每一颗图钉圆心相对于 board 的精确坐标（在原始 1020×610 坐标系下测量），绘制从图钉穿过的红线
   const drawStrings = () => {
+    updateBoardScale();
     const prevT = board.style.transform;
     board.style.transform = 'none';
     const br = board.getBoundingClientRect();
@@ -430,8 +443,8 @@ function renderContact(root, ctx) {
 
   // 入场弹性摆动
   board.animate(
-    [{ transform: 'perspective(1300px) translateY(-16%) rotateX(12deg) rotateZ(-2.5deg)', opacity: 0 },
-     { transform: 'perspective(1300px) translateY(0) rotateX(0deg) rotateZ(0deg)', opacity: 1 }],
+    [{ transform: `perspective(1300px) scale(${boardScale.toFixed(3)}) translateY(-16%) rotateX(12deg) rotateZ(-2.5deg)`, opacity: 0 },
+     { transform: `perspective(1300px) scale(${boardScale.toFixed(3)}) translateY(0) rotateX(0deg) rotateZ(0deg)`, opacity: 1 }],
     { duration: 640, easing: 'cubic-bezier(.22,1,.36,1)' },
   );
 
@@ -448,7 +461,7 @@ function renderContact(root, ctx) {
       vy += ((ty - ry) * 28 - vy * 5.2) * dt; ry += vy * dt;
       vz += ((tz - rz) * 24 - vz * 4.2) * dt; rz += vz * dt;
     }
-    board.style.transform = `perspective(1350px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) rotateZ(${rz.toFixed(2)}deg)`;
+    board.style.transform = `perspective(1350px) scale(${boardScale.toFixed(4)}) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) rotateZ(${rz.toFixed(2)}deg)`;
     raf = requestAnimationFrame(step);
   };
   raf = requestAnimationFrame(step);
