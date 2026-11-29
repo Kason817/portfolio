@@ -814,6 +814,50 @@ export function makeCampusBayOverlay() {
   return toTex(c, { repeat: true, srgb: true });
 }
 
+/**
+ * 2026 雨夜湿润墨绿砖墙上方：暖光竖纹长虹玻璃横气窗贴图（参考图 1）
+ */
+export function makeRibbedTransomTexture() {
+  const W = 512, H = 128;
+  const c = cv(W, H), ctx = c.getContext('2d');
+  // 室内深暖微光底色（左暖右暗，带柔和灯泡晕染）
+  const bg = ctx.createLinearGradient(0, 0, W, 0);
+  bg.addColorStop(0, '#5a3b20');
+  bg.addColorStop(0.28, '#e3a252');
+  bg.addColorStop(0.55, '#c2833c');
+  bg.addColorStop(0.82, '#694a2a');
+  bg.addColorStop(1, '#362718');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // 底部略亮、顶部压暗（窗檐阴影）
+  const vg = ctx.createLinearGradient(0, 0, 0, H);
+  vg.addColorStop(0, 'rgba(10, 8, 6, 0.72)');
+  vg.addColorStop(0.45, 'rgba(10, 8, 6, 0.05)');
+  vg.addColorStop(0.85, 'rgba(255, 224, 165, 0.22)');
+  vg.addColorStop(1, 'rgba(10, 8, 6, 0.5)');
+  ctx.fillStyle = vg;
+  ctx.fillRect(0, 0, W, H);
+
+  // 竖向长虹压花玻璃条纹
+  for (let x = 0; x < W; x += 6) {
+    ctx.fillStyle = 'rgba(255, 240, 200, 0.14)';
+    ctx.fillRect(x, 0, 2, H);
+    ctx.fillStyle = 'rgba(12, 10, 8, 0.28)';
+    ctx.fillRect(x + 3, 0, 2, H);
+  }
+
+  // 4 格深色铸铁窗棂竖框与外框
+  ctx.strokeStyle = '#181c20';
+  ctx.lineWidth = 8;
+  ctx.strokeRect(4, 4, W - 8, H - 8);
+  ctx.lineWidth = 6;
+  for (const fx of [W * 0.25, W * 0.5, W * 0.75]) {
+    ctx.beginPath(); ctx.moveTo(fx, 0); ctx.lineTo(fx, H); ctx.stroke();
+  }
+  return toTex(c, { srgb: true });
+}
+
 /** 加载本地压缩好的 Poly Haven 1K WebP PBR 贴图组(Color + Normal + Roughness)，附带 ready Promise 供首屏就绪门控 */
 export function loadPBRTextures(key, manager, aniso = 8) {
   const loader = new THREE.TextureLoader(manager);

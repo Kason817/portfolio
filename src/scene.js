@@ -8,8 +8,8 @@ import { AtmosphereLayer } from './skyline.js';
 import {
   loadPBRTextures, makeWetRoadTextures,
   makePosterTexture, makePaperNormal, makePosterMaterialMaps, makeSoftShadowTexture,
-  makeGlowTexture, makeFoliageTexture, makeIvyTextures,
-  makeGlassBlockTexture, makeConcreteFormworkOverlay, makeCampusBayOverlay,
+  makeGlowTexture, makeIvyTextures,
+  makeGlassBlockTexture, makeConcreteFormworkOverlay, makeCampusBayOverlay, makeRibbedTransomTexture,
 } from './textures.js';
 
 const mod = (a, n) => ((a % n) + n) % n;
@@ -75,11 +75,11 @@ export class Stage {
     this.posterMaps = makePosterMaterialMaps();
     this.shadowTex = makeSoftShadowTexture();
     this.glowTex = makeGlowTexture();
-    this.foliageTex = makeFoliageTexture();
     this.ivyTex = makeIvyTextures();
     this.glassBlockTex = makeGlassBlockTexture();
     this.concreteFormTex = makeConcreteFormworkOverlay();
     this.campusBayTex = makeCampusBayOverlay();
+    this.ribbedTransomTex = makeRibbedTransomTexture();
 
     this.themeNow = {
       skyTop: new THREE.Color(), skyBottom: new THREE.Color(), skyHorizon: new THREE.Color(),
@@ -286,15 +286,8 @@ export class Stage {
 
   /** 保留墙头枝叶前景剪影，远景建筑已升级为 AtmosphereLayer 的 2.5D 电影级视差全景层 */
   buildSkylineForSegment(L, si) {
-    const bg = new THREE.Group();
-    if (si === 1 || si === 2) {
-      const fMat = new THREE.MeshBasicMaterial({ map: this.foliageTex, transparent: true, opacity: 0.9, depthWrite: false });
-      const leaf = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 2.5), fMat);
-      leaf.position.set(si === 1 ? -2.4 : -L * 0.65, CONFIG.wallH + 0.42, CONFIG.wallZ + 0.12);
-      if (si === 1) leaf.scale.x = -1;
-      bg.add(leaf);
-    }
-    return bg;
+    // 远景天际线现由 AtmosphereLayer 统一呈现，旧的 2D 漂浮枝叶片已由真实 3D 墙后行道树替代
+    return new THREE.Group();
   }
 
   async loadImage(url, timeoutMs = 8000) {
@@ -488,20 +481,23 @@ export class Stage {
         L = u + 1.6;
       }
 
-      // Poly Haven 真实扫描 PBR 墙体(清水混凝土 / 复古红砖 / 校园抹灰)
-      if (!wallTexCache[theme.wall]) wallTexCache[theme.wall] = loadPBRTextures(theme.wall, this.manager, this.maxAniso);
-      const baseWT = wallTexCache[theme.wall];
-      const tile = theme.wall === 'panel' ? 2.6 : 3.4;
+      // Poly Haven 真实扫描 PBR 墙体：总览=清水混凝土 | 2024=校园抹灰 | 2025=复古红砖 | 2026=雨后湿润深青墨绿釉面砖(参考图 1)
+      const is2026WetBrick = !def.isIntro && si === 3;
+      const wallTexKey = is2026WetBrick ? 'panel' : theme.wall;
+      if (!wallTexCache[wallTexKey]) wallTexCache[wallTexKey] = loadPBRTextures(wallTexKey, this.manager, this.maxAniso);
+      const baseWT = wallTexCache[wallTexKey];
+      const tile = (wallTexKey === 'panel') ? (is2026WetBrick ? 2.2 : 2.6) : 3.4;
       const cloneT = (src) => { const t = src.clone(); t.needsUpdate = true; t.repeat.set(L / tile, CONFIG.wallH / tile); t.anisotropy = this.maxAniso; return t; };
-      const tint = theme.wall === 'campus' ? '#c8cee0' : theme.wall === 'concrete' ? '#8c9ba6' : '#e6ccb8';
+      const tint = is2026WetBrick ? '#2d5359' : (theme.wall === 'campus' ? '#c8cee0' : theme.wall === 'concrete' ? '#8c9ba6' : '#e6ccb8');
       const wallMat = new THREE.MeshStandardMaterial({
         color: tint,
         map: cloneT(baseWT.map),
         normalMap: cloneT(baseWT.normalMap),
         roughnessMap: cloneT(baseWT.roughnessMap),
-        normalScale: new THREE.Vector2(1.15, 1.15),
-        roughness: 0.92,
-        metalness: 0.02,
+        normalScale: is2026WetBrick ? new THREE.Vector2(1.55, 1.55) : new THREE.Vector2(1.15, 1.15),
+        roughness: is2026WetBrick ? 0.34 : 0.92,
+        metalness: is2026WetBrick ? 0.16 : 0.02,
+        envMapIntensity: is2026WetBrick ? 1.25 : 0.7,
       });
       const wall = new THREE.Mesh(new THREE.PlaneGeometry(L, CONFIG.wallH), wallMat);
       wall.position.set(-L / 2, CONFIG.wallH / 2, CONFIG.wallZ);
@@ -609,46 +605,43 @@ export class Stage {
     );
     glowWash.position.set(-winU, winY - 0.15, CONFIG.wallZ + 0.085);
     group.add(recess, glass, glowWash);
-
-    // 4. 右上角微探出的树枝剪影（参考图 1 右上角）
-    const branch = new THREE.Mesh(
-      new THREE.PlaneGeometry(2.2, 1.5),
-      new THREE.MeshStandardMaterial({
-        map: this.foliageTex, alphaTest: 0.25, roughness: 0.85, color: '#2a3628', side: THREE.DoubleSide,
-      }),
-    );
-    branch.position.set(-(L - 0.9), CONFIG.wallH - 0.32, CONFIG.wallZ + 0.14);
-    group.add(branch);
   }
 
-  /** 2026 暗夜清水混凝土墙细节（参考图 2）：安藤风模板缝与对拉螺栓孔 + 左侧工业暗门与暖光竖灯带 */
+  /** 2026 雨夜湿润墨绿砖墙细节（参考图 1）：顶部暖光长虹玻璃横气窗 + 段首工业金属暗门暖光灯带 */
   addConcreteWallDetails(group, L) {
-    // 1. 清水混凝土模板拼缝 + 2x2 对拉螺栓孔叠加层
-    const formTex = this.concreteFormTex.clone();
-    formTex.needsUpdate = true;
-    formTex.repeat.set(Math.max(2, L / 2.8), 1.35);
-    const formMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(L, CONFIG.wallH),
-      new THREE.MeshBasicMaterial({ map: formTex, transparent: true, opacity: 0.92, depthWrite: false }),
+    // 1. 上方暖光长虹玻璃横气窗（参考图 1 左上方，嵌在墙头上沿、不遮挡任何海报）
+    const trW = 2.05, trH = 0.44, trY = CONFIG.wallH - 0.34;
+    const trU = Math.min(L - 1.6, 3.1);
+    const frameMat = new THREE.MeshStandardMaterial({ color: '#141a1e', roughness: 0.55, metalness: 0.45 });
+    const trFrame = new THREE.Mesh(new THREE.BoxGeometry(trW + 0.1, trH + 0.08, 0.08), frameMat);
+    trFrame.position.set(-trU, trY, CONFIG.wallZ + 0.02);
+    const trGlass = new THREE.Mesh(
+      new THREE.PlaneGeometry(trW, trH),
+      new THREE.MeshBasicMaterial({ map: this.ribbedTransomTex }),
     );
-    formMesh.position.set(-L / 2, CONFIG.wallH / 2, CONFIG.wallZ + 0.005);
-    group.add(formMesh);
+    trGlass.position.set(-trU, trY, CONFIG.wallZ + 0.062);
+    const trGlow = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.6, 1.1),
+      new THREE.MeshBasicMaterial({
+        map: this.glowTex, color: '#ffbd68', transparent: true, opacity: 0.24,
+        blending: THREE.AdditiveBlending, depthWrite: false,
+      }),
+    );
+    trGlow.position.set(-trU, trY - 0.08, CONFIG.wallZ + 0.072);
+    group.add(trFrame, trGlass, trGlow);
 
-    // 2. 左侧凹嵌式工业金属暗门 + 右侧竖向暖光灯带（位于海报起点 u=2.0 左侧安全区 u=0.84）
+    // 2. 段首凹嵌式工业金属暗门 + 竖向暖光灯带（冷墨绿湿砖 × 暖琥珀光撞色）
     const doorU = 0.84, doorW = 0.84, doorH = 2.66, doorY = 1.48;
-    const frameMat = new THREE.MeshStandardMaterial({ color: '#14181f', roughness: 0.65, metalness: 0.45 });
-    const leafMat = new THREE.MeshStandardMaterial({ color: '#232830', roughness: 0.52, metalness: 0.55 });
+    const leafMat = new THREE.MeshStandardMaterial({ color: '#1d252b', roughness: 0.46, metalness: 0.58 });
     const frame = new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.16, doorH + 0.12, 0.11), frameMat);
     frame.position.set(-doorU, doorY, CONFIG.wallZ + 0.025);
     const leaf = new THREE.Mesh(new THREE.BoxGeometry(doorW, doorH - 0.06, 0.06), leafMat);
     leaf.position.set(-doorU, doorY - 0.02, CONFIG.wallZ + 0.055);
-    // 门底百叶通风口
     for (let li = 0; li < 4; li++) {
       const slat = new THREE.Mesh(new THREE.BoxGeometry(doorW * 0.66, 0.025, 0.03), frameMat);
       slat.position.set(-doorU, 0.42 + li * 0.065, CONFIG.wallZ + 0.088);
       group.add(slat);
     }
-    // 竖向暖琥珀色 LED 灯带 + 墙面暖色溢光（冷暖撞色核心点睛）
     const slit = new THREE.Mesh(
       new THREE.BoxGeometry(0.032, 0.92, 0.03),
       new THREE.MeshBasicMaterial({ color: '#ffd08a' }),

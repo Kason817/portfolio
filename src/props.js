@@ -116,7 +116,7 @@ export class StreetLifeManager {
       this.populateSegments(segs, lampPosts);
     }
     const load = (url) => this.loader.loadAsync(url).catch((e) => { console.warn('[props] skip', url, e); return null; });
-    const [catGltf, benchGltf, bin1Gltf, bin2Gltf, planterGltf, bollardGltf, drainGltf, ...birdGltfs] = await Promise.all([
+    const [catGltf, benchGltf, bin1Gltf, bin2Gltf, planterGltf, bollardGltf, drainGltf, ginkgoGltf, camphorGltf, planeGltf, ...birdGltfs] = await Promise.all([
       load('assets/models/cat.glb'),
       load('assets/models/bench.glb'),
       load('assets/models/bin_1.glb'),
@@ -124,6 +124,9 @@ export class StreetLifeManager {
       this.assets.planter ? Promise.resolve(null) : load('assets/models/planter.glb'),
       this.assets.bollard ? Promise.resolve(null) : load('assets/models/bollard.glb'),
       this.assets.drain ? Promise.resolve(null) : load('assets/models/drain.glb'),
+      load('assets/models/tree_ginkgo.glb'),
+      load('assets/models/tree_camphor.glb'),
+      load('assets/models/tree_plane.glb'),
       ...BIRD_SPECIES.map((s) => load(s.url)),
     ]);
 
@@ -150,6 +153,10 @@ export class StreetLifeManager {
     if (planterGltf) this.assets.planter = normalizeModel(planterGltf.scene, 0.48).wrap;
     if (bollardGltf) this.assets.bollard = normalizeModel(bollardGltf.scene, 0.72).wrap;
     if (drainGltf) this.assets.drain = normalizeModel(drainGltf.scene, 0.048).wrap;
+    // 墙后探头行道树（树干与下冠完全置于墙后安全距离，仅顶部枝冠从墙头上方自然探出，绝不穿墙）
+    if (ginkgoGltf) this.assets.treeGinkgo = normalizeModel(ginkgoGltf.scene, 4.7).wrap;
+    if (camphorGltf) this.assets.treeCamphor = normalizeModel(camphorGltf.scene, 4.6).wrap;
+    if (planeGltf) this.assets.treePlane = normalizeModel(planeGltf.scene, 4.8).wrap;
 
     this.loaded = true;
     this.populateSegments(segs, lampPosts);
@@ -333,6 +340,22 @@ export class StreetLifeManager {
           this.instances.push({ obj: drain, seg, kind: 'static' });
         }
       }
+
+      // 7) 墙后克制探头的定制 3D 行道树（Z 退至墙后 -2.45 安全深度，绝不穿墙面；抬高底座让枝冠仅从墙头上方自然探出）
+      const treeSpecs = [
+        { key: 'treePlane',   x: -L * 0.72, y: 0.55, z: CONFIG.wallZ - 2.45, yaw: 0.4,  tiltZ: 0.02 },
+        { key: 'treeCamphor', x: -L * 0.82, y: 0.58, z: CONFIG.wallZ - 2.42, yaw: -0.6, tiltZ: -0.015 },
+        { key: 'treeGinkgo',  x: -L * 0.62, y: 0.56, z: CONFIG.wallZ - 2.42, yaw: 1.1,  tiltZ: 0.015 },
+        { key: 'treePlane',   x: -L * 0.28, y: 0.55, z: CONFIG.wallZ - 2.48, yaw: -1.4, tiltZ: -0.02 },
+      ];
+      const ts = treeSpecs[si];
+      if (ts && this.assets[ts.key]) {
+        const tree = this.assets[ts.key].clone(true);
+        tree.position.set(ts.x, ts.y, ts.z);
+        tree.rotation.set(0, ts.yaw, ts.tiltZ);
+        g.add(tree);
+        this.instances.push({ obj: tree, seg, kind: 'tree', baseTiltZ: ts.tiltZ, phase: si * 1.9 });
+      }
     });
   }
 
@@ -514,6 +537,8 @@ export class StreetLifeManager {
           }
         }
         inst.obj.rotation.y = this.lerpAngle(inst.obj.rotation.y, inst.targetYaw, Math.min(1, dt * 6));
+      } else if (inst.kind === 'tree') {
+        inst.obj.rotation.z = inst.baseTiltZ + Math.sin(now * 0.65 + inst.phase) * 0.011;
       }
     }
   }
