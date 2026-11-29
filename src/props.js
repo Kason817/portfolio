@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { CONFIG } from './config.js';
+import { makeSoftShadowTexture } from './textures.js';
 
 function normalizeModel(root, targetHeight) {
   const box = new THREE.Box3().setFromObject(root);
@@ -92,6 +93,24 @@ export class StreetLifeManager {
     this.birdCycleIdx = 0;
     this.instances = [];
     this.loaded = false;
+    this.contactShadowTex = makeSoftShadowTexture();
+  }
+
+  /** 给地面/墙面道具附加零开销贴地接触软阴影（模拟全局光 AO，消除漂浮感） */
+  attachContactShadow(parent, w, d, opacity = 0.52, y = 0.008) {
+    const sh = new THREE.Mesh(
+      new THREE.PlaneGeometry(w, d),
+      new THREE.MeshBasicMaterial({
+        map: this.contactShadowTex,
+        color: 0x040508,
+        transparent: true,
+        opacity,
+        depthWrite: false,
+      }),
+    );
+    sh.rotation.x = -Math.PI / 2;
+    sh.position.y = y;
+    parent.add(sh);
   }
 
   /** 首屏前预加载近景静物（植被花槽/路桩/排水格栅），避免进场后凭空弹出 */
@@ -244,6 +263,7 @@ export class StreetLifeManager {
         const obj = this.assets.bin2.clone(true);
         obj.position.set(this.avoidLamps(seg, -1.6, lampUs, 1.3), 0, zWall + 0.08);
         obj.rotation.y = -0.18;
+        this.attachContactShadow(obj, 1.15, 0.95, 0.56);
         g.add(obj);
         this.instances.push({ obj, seg, kind: 'static' });
       }
@@ -251,6 +271,7 @@ export class StreetLifeManager {
         const obj = this.assets.bin1.clone(true);
         obj.position.set(this.avoidLamps(seg, -L * 0.68, lampUs, 1.4), 0, zWall + 0.14);
         obj.rotation.y = 0.22;
+        this.attachContactShadow(obj, 0.95, 0.88, 0.54);
         g.add(obj);
         this.instances.push({ obj, seg, kind: 'static' });
       }
@@ -260,6 +281,7 @@ export class StreetLifeManager {
         const bench = this.assets.bench.wrap.clone(true);
         const bx = this.avoidLamps(seg, si === 1 ? -L * 0.44 : -L * 0.34, lampUs, 1.95);
         bench.position.set(bx, 0, zWall + 0.1);
+        this.attachContactShadow(bench, 1.85, 0.82, 0.62);
         g.add(bench);
         this.instances.push({ obj: bench, seg, kind: 'static' });
 
@@ -269,6 +291,7 @@ export class StreetLifeManager {
           const seatY = this.assets.bench.size.y * 0.48;
           cat.position.set(bx + 0.34, seatY, zWall + 0.14);
           cat.rotation.y = -0.35;
+          this.attachContactShadow(cat, 0.44, 0.38, 0.44, 0.006);
           g.add(cat);
           this.instances.push({ obj: cat, seg, kind: 'groomCat', baseY: seatY, phase: si * 2.3 });
         }
@@ -281,6 +304,7 @@ export class StreetLifeManager {
         const baseX = si === 1 ? -L * 0.78 : -L * 0.56;
         cat.position.set(baseX, 0, zWalk);
         cat.rotation.y = -0.35;
+        this.attachContactShadow(cat, 0.52, 0.46, 0.5);
         g.add(cat);
         this.instances.push({ obj: cat, seg, kind: 'watchCat', curYaw: -0.35, phase: si * 3.1 });
       }
@@ -314,11 +338,12 @@ export class StreetLifeManager {
         }
       }
 
-      // 6) 夜街细节道具组：混凝土花槽 + 反光路桩 + 铸铁排水格栅
+      // 6) 夜街细节道具组：混凝土花槽 + 反光路桩 + 铸铁排水格栅（均带贴地接触软影）
       if (this.assets.planter && (si === 0 || si === 1 || si === 2)) {
         const px = this.avoidLamps(seg, si === 0 ? -L * 0.65 : si === 1 ? -L * 0.16 : -L * 0.82, lampUs, 1.6);
         const planter = this.assets.planter.clone(true);
         planter.position.set(px, 0, zWall - 0.02);
+        this.attachContactShadow(planter, 1.24, 0.62, 0.58);
         g.add(planter);
         this.instances.push({ obj: planter, seg, kind: 'static' });
       }
@@ -327,6 +352,7 @@ export class StreetLifeManager {
         for (const bpos of positions) {
           const bollard = this.assets.bollard.clone(true);
           bollard.position.set(bpos, 0, 0.48);
+          this.attachContactShadow(bollard, 0.44, 0.44, 0.52);
           g.add(bollard);
           this.instances.push({ obj: bollard, seg, kind: 'static' });
         }

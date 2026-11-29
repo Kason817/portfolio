@@ -858,6 +858,53 @@ export function makeRibbedTransomTexture() {
   return toTex(c, { srgb: true });
 }
 
+/**
+ * 程序化电影级夜街 IBL 环境贴图（替代默认灰白 RoomEnvironment）：
+ * 顶部深蓝夜空 + 地平线暖琥珀街灯高光点 + 底部湿冷暗街面反射（0 KB 外部体积，0 fps 损耗）
+ */
+export function makeNightStreetEnv(renderer) {
+  const W = 256, H = 128;
+  const c = cv(W, H), ctx = c.getContext('2d');
+
+  // 垂直天空-地平线-湿润路面渐变（保留深蓝夜色氛围，同时补充柔和的城市天光漫反射避免暗处死黑）
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0.0, '#12203b');
+  g.addColorStop(0.28, '#283f6b');
+  g.addColorStop(0.46, '#4c628a');
+  g.addColorStop(0.54, '#36435c');
+  g.addColorStop(0.72, '#1c222e');
+  g.addColorStop(1.0, '#0d1018');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+
+  // 地平线与上空错落分布的暖琥珀街灯与冷蓝月光高光块（驱动金属、玻璃、湿路面真实双色反光）
+  const lights = [
+    { x: 46,  y: 52, r: 24, col: 'rgba(255, 198, 128, 0.95)' },
+    { x: 132, y: 48, r: 28, col: 'rgba(255, 185, 110, 0.9)' },
+    { x: 214, y: 54, r: 22, col: 'rgba(175, 215, 255, 0.85)' },
+    { x: 88,  y: 26, r: 30, col: 'rgba(130, 170, 240, 0.55)' },
+    { x: 178, y: 24, r: 26, col: 'rgba(120, 165, 235, 0.5)' },
+    // 地面水滩暖色倒影补光
+    { x: 128, y: 92, r: 36, col: 'rgba(215, 155, 95, 0.28)' },
+  ];
+  for (const l of lights) {
+    const rg = ctx.createRadialGradient(l.x, l.y, 1, l.x, l.y, l.r);
+    rg.addColorStop(0, l.col);
+    rg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = rg;
+    ctx.beginPath(); ctx.arc(l.x, l.y, l.r, 0, Math.PI * 2); ctx.fill();
+  }
+
+  const eqTex = new THREE.CanvasTexture(c);
+  eqTex.mapping = THREE.EquirectangularReflectionMapping;
+  eqTex.colorSpace = THREE.SRGBColorSpace;
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const rt = pmrem.fromEquirectangular(eqTex);
+  pmrem.dispose();
+  eqTex.dispose();
+  return rt.texture;
+}
+
 /** 加载本地压缩好的 Poly Haven 1K WebP PBR 贴图组(Color + Normal + Roughness)，附带 ready Promise 供首屏就绪门控 */
 export function loadPBRTextures(key, manager, aniso = 8) {
   const loader = new THREE.TextureLoader(manager);

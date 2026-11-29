@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { CONFIG, THEMES } from './config.js';
 import { loadCharacterModel, Walker } from './character.js';
@@ -8,7 +7,7 @@ import { AtmosphereLayer } from './skyline.js';
 import {
   loadPBRTextures, makeWetRoadTextures,
   makePosterTexture, makePaperNormal, makePosterMaterialMaps, makeSoftShadowTexture,
-  makeGlowTexture, makeIvyTextures,
+  makeGlowTexture, makeIvyTextures, makeNightStreetEnv,
   makeGlassBlockTexture, makeConcreteFormworkOverlay, makeCampusBayOverlay, makeRibbedTransomTexture,
 } from './textures.js';
 
@@ -50,17 +49,21 @@ export class Stage {
     this.starState = null;       // { item, timer, pf }
     this.visitedStars = new Set();
 
+    this.isMobileGPU = window.innerWidth <= 820 || /Android|iPhone|iPad|iPod|Mobile|MicroMessenger/i.test(navigator.userAgent);
     const r = (this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }));
     r.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
-    r.shadowMap.enabled = false;
-    r.toneMapping = THREE.ACESFilmicToneMapping;
-    r.toneMappingExposure = 1.02;
+    // 桌面端开启单盏轻量 512px 柔影（主角走过路灯拉出真实移动影子）；移动端自动关闭保持省电 60fps
+    r.shadowMap.enabled = !this.isMobileGPU;
+    r.shadowMap.type = THREE.PCFSoftShadowMap;
+    // AgX 电影级色调映射：暖光过渡柔润不死白，海报色彩层次更扎实
+    r.toneMapping = THREE.AgXToneMapping;
+    r.toneMappingExposure = 1.05;
 
     this.scene = new THREE.Scene();
     this.scene.fog = new THREE.FogExp2('#263252', 0.015);
-    const pm = new THREE.PMREMGenerator(r);
-    this.scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
-    this.scene.environmentIntensity = 0.28;
+    // 定制夜街电影级 IBL 环境光（深蓝夜空 + 暖琥珀街灯反光，告别塑料白棚感）
+    this.scene.environment = makeNightStreetEnv(r);
+    this.scene.environmentIntensity = 0.56;
 
     this.camera = new THREE.PerspectiveCamera(CONFIG.camera.fov, 1, 0.1, 70);
     this.camera.position.set(0, CONFIG.camera.y, CONFIG.camera.dist);
@@ -143,16 +146,25 @@ export class Stage {
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x303038, 0.88);
     this.scene.add(this.hemi);
 
-    // 平视正面柔光 + 低位柔和反光板补光(消除小人面向屏幕时眼镜/鼻子下方的顶光八字投影)
-    this.rimLight = new THREE.DirectionalLight('#fff2e6', 0.52);
+    // 平视正面柔光 + 低位柔和反光板补光（提高整体漫反射通透度，告别暗处死黑）
+    this.rimLight = new THREE.DirectionalLight('#fff2e6', 0.66);
     this.rimLight.position.set(1.2, 1.55, 5.4);
-    this.frontFill = new THREE.DirectionalLight('#e8f0ff', 0.44);
-    this.frontFill.position.set(-1.3, 1.05, 4.8);
+    this.frontFill = new THREE.DirectionalLight('#e8f0ff', 0.80);
+    this.frontFill.position.set(-1.3, 1.15, 5.2);
     this.scene.add(this.rimLight, this.frontFill);
 
-    // 柔和宽角路灯光源(不渲染高开销动态阴影，改由接触阴影承担，帧率大幅提升)
-    this.spotLights = [0, 1].map(() => {
-      const sp = new THREE.SpotLight('#ffbe73', 28, 12, 0.82, 1.0, 1.4);
+    // 柔和宽角路灯光源：压低直射热点防白底海报过曝，同时保持自然光影过渡与桌面端单灯柔影
+    this.spotLights = [0, 1].map((idx) => {
+      const sp = new THREE.SpotLight('#ffbe73', 16, 15.5, 1.02, 1.0, 1.15);
+      if (idx === 0 && !this.isMobileGPU) {
+        sp.castShadow = true;
+        sp.shadow.mapSize.set(512, 512);
+        sp.shadow.bias = -0.0008;
+        sp.shadow.normalBias = 0.03;
+        sp.shadow.radius = 3.2;
+        sp.shadow.camera.near = 0.6;
+        sp.shadow.camera.far = 12.5;
+      }
       this.scene.add(sp, sp.target);
       return sp;
     });
@@ -185,11 +197,10 @@ export class Stage {
     this.scene.add(walk, kerb);
 
     // 移动端自动降为 512x256 倒影省电防发烫，桌面端保持高清 1024x512 + 隔帧刷新
-    const isMobileGPU = window.innerWidth <= 820 || (navigator.maxTouchPoints || 0) > 0;
     this.reflector = new Reflector(new THREE.PlaneGeometry(36, 7.0), {
       clipBias: 0.003,
-      textureWidth: isMobileGPU ? 512 : 1024,
-      textureHeight: isMobileGPU ? 256 : 512,
+      textureWidth: this.isMobileGPU ? 512 : 1024,
+      textureHeight: this.isMobileGPU ? 256 : 512,
       color: 0xb0bccd,
     });
     const origBeforeRender = this.reflector.onBeforeRender;
@@ -219,6 +230,18 @@ export class Stage {
     roadOverlay.position.set(0, -0.125, 4.21);
     roadOverlay.receiveShadow = true;
     this.scene.add(roadOverlay);
+
+    // 墙根与人行道交界处的雨后返潮阴角 AO 带（让整条街墙体与地面严丝合缝扎根在一起）
+    const baseAO = new THREE.Mesh(
+      new THREE.PlaneGeometry(38, 0.72),
+      new THREE.MeshBasicMaterial({
+        map: this.shadowTex, color: 0x050609, transparent: true, opacity: 0.42, depthWrite: false,
+      }),
+    );
+    baseAO.rotation.x = -Math.PI / 2;
+    baseAO.position.set(0, 0.006, CONFIG.wallZ + 0.3);
+    this.scene.add(baseAO);
+
     this._staticPBRReady = Promise.all([sw.ready, this.trimPBR.ready, asp.ready]);
   }
 
@@ -232,7 +255,22 @@ export class Stage {
     pole.position.y = h / 2;
     const base = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.15, 0.5, 10), metal);
     base.position.y = 0.25;
-    g.add(pole, base);
+    // 路灯底座贴地接触软影 + 雨后石板路暖光湿润反光斑
+    const lampAO = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.68, 0.68),
+      new THREE.MeshBasicMaterial({ map: this.shadowTex, color: 0x040508, transparent: true, opacity: 0.56, depthWrite: false }),
+    );
+    lampAO.rotation.x = -Math.PI / 2;
+    lampAO.position.set(0, 0.007, 0);
+
+    const wetPoolMat = new THREE.MeshBasicMaterial({
+      map: this.glowTex, color: '#ffbe73', transparent: true, opacity: 0.22,
+      blending: THREE.AdditiveBlending, depthWrite: false,
+    });
+    const wetPool = new THREE.Mesh(new THREE.PlaneGeometry(3.1, 1.75), wetPoolMat);
+    wetPool.rotation.x = -Math.PI / 2;
+    wetPool.position.set(0, 0.011, 0.25);
+    g.add(pole, base, lampAO, wetPool);
 
     let bulbX = 0.18, bulbY = h - 0.05;
     if (style === 'retro') {
@@ -281,7 +319,7 @@ export class Stage {
     cone.rotation.x = -0.15;
     g.add(cone);
 
-    return { group: g, bulbMat, glowMat, coneMat, bulbOffset: new THREE.Vector3(bulbX, bulbY, 0) };
+    return { group: g, bulbMat, glowMat, coneMat, wetPoolMat, bulbOffset: new THREE.Vector3(bulbX, bulbY, 0) };
   }
 
   /** 保留墙头枝叶前景剪影，远景建筑已升级为 AtmosphereLayer 的 2.5D 电影级视差全景层 */
@@ -983,15 +1021,19 @@ export class Stage {
     const wear = wearPool[seed % wearPool.length];
 
     const is2024Campus = wallType === 'campus' && !isCollage;
+    // 真实印刷纸在夜街里的物理反射率约 0.85（用微收敛纸底色防止白底展板在路灯下过曝失色）
     const matOpts = {
-      color: is2024Campus ? '#dfdbd2' : (wallType === 'panel' && !isCollage ? '#f8f3eb' : '#ffffff'),
+      color: is2024Campus ? '#d8d4cc' : (wallType === 'panel' && !isCollage ? '#e2ddd4' : '#e6e3dc'),
       map: it.tex,
+      emissive: new THREE.Color('#ffffff'),
+      emissiveMap: it.tex,
+      emissiveIntensity: 0.05,
       normalMap,
       normalScale: new THREE.Vector2(normalScale, normalScale),
       roughness: 1.0,
       roughnessMap: wear.roughnessMap,
       aoMap: wear.aoMap,
-      aoMapIntensity: isCollage ? 0.28 : (wallType === 'panel' ? 0.32 : 0.2),
+      aoMapIntensity: isCollage ? 0.28 : (wallType === 'panel' ? 0.32 : 0.22),
       metalness: 0.0,
     };
     if (wear.alphaMap) {
@@ -1000,16 +1042,20 @@ export class Stage {
     }
 
     const mat = new THREE.MeshStandardMaterial(matOpts);
-    // 仅针对 2024 校园墙白底海报：适度提升对比度(1.18x)与饱和度(1.28x)，彻底告别发白失色
-    if (is2024Campus) {
+    // 针对所有正式作品展板做极克制的印刷色彩保真（2024 白底展板再略多压一档高光、提饱和度，彻底防发白过曝）
+    if (!isCollage) {
+      const sat = is2024Campus ? '1.30' : '1.14';
+      const con = is2024Campus ? '1.18' : '1.08';
+      const hiSoft = is2024Campus ? '0.90' : '0.95';
       mat.onBeforeCompile = (shader) => {
         shader.fragmentShader = shader.fragmentShader.replace(
           '#include <map_fragment>',
           `#include <map_fragment>
           vec3 _c = diffuseColor.rgb;
-          _c = clamp((_c - 0.5) * 1.18 + 0.5, 0.0, 1.0);
+          _c = clamp((_c - 0.5) * ${con} + 0.5, 0.0, 1.0);
           float _l = dot(_c, vec3(0.2126, 0.7152, 0.0722));
-          diffuseColor.rgb = clamp(mix(vec3(_l), _c, 1.28), 0.0, 1.0);`,
+          _c = clamp(mix(vec3(_l), _c, ${sat}), 0.0, 1.0);
+          diffuseColor.rgb = _c * ${hiSoft};`,
         );
       };
     }
@@ -1137,11 +1183,12 @@ export class Stage {
 
     this.scene.fog.color.copy(th.fog);
     this.scene.fog.density = th.fogDensity;
-    this.hemi.color.copy(th.hemiSky); this.hemi.groundColor.copy(th.hemiGround); this.hemi.intensity = th.hemiI;
+    this.hemi.color.copy(th.hemiSky); this.hemi.groundColor.copy(th.hemiGround); this.hemi.intensity = th.hemiI * 1.54;
     this.rimLight.color.copy(th.rimColor).lerp(new THREE.Color('#ffffff'), 0.45);
-    this.rimLight.intensity = th.rimI * 0.85;
+    this.rimLight.intensity = th.rimI * 0.96;
     this.roadOverlayMat.opacity = lerp(0.98, 0.94, th.wetness);
-    this.renderer.toneMappingExposure = th.exposure;
+    // 提高整体柔和漫反射光比，配合收敛后的路灯峰值，让整条街明亮通透且白底展板不过曝
+    this.renderer.toneMappingExposure = th.exposure * 1.25;
 
     const ranked = [];
     for (const lp of this.lampPosts) {
@@ -1151,6 +1198,7 @@ export class Stage {
       lp.coneMat.uniforms.uI.value = th.coneOpacity;
       lp.glowMat.color.copy(th.lamp);
       lp.bulbMat.emissive.copy(th.lamp);
+      if (lp.wetPoolMat) lp.wetPoolMat.color.copy(th.lamp);
       ranked.push({ lp, sx, dist: Math.abs(sx) });
     }
     ranked.sort((p, q) => p.dist - q.dist);
@@ -1158,9 +1206,10 @@ export class Stage {
       const sp = this.spotLights[i];
       const r = ranked[i];
       if (!r) { sp.intensity = 0; continue; }
-      const fade = 1 - smooth(5.5, 9.8, r.dist);
+      const fade = 1 - smooth(6.2, 11.2, r.dist);
       sp.color.copy(th.lamp);
-      sp.intensity = th.lampI * fade;
+      // 压低路灯局部直射峰值（0.58x），避免把白底展板打爆过曝，光影更柔顺自然
+      sp.intensity = th.lampI * 0.58 * fade;
       const bx = r.sx + r.lp.bulbOffset.x;
       const by = r.lp.bulbOffset.y - 0.08;
       sp.position.set(bx, by, CONFIG.lampZ + 0.14);
