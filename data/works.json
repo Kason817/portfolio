@@ -8,74 +8,50 @@
       "desc": ""
     },
     {
-      "title": "展板｜02 转译 · 交互",
+      "title": "展板｜04 衍生 · 品牌",
       "src": "assets/intro/intro_02.webp",
       "category": "海报",
       "desc": ""
     },
     {
-      "title": "展板｜03 视觉 · 呈现",
+      "title": "A0 展板 01 · 总览（841×1189mm）",
       "src": "assets/intro/intro_03.webp",
       "category": "海报",
       "desc": ""
     },
     {
-      "title": "展板｜04 衍生 · 品牌",
+      "title": "2025-赶时间的人-1",
       "src": "assets/intro/intro_04.webp",
       "category": "海报",
       "desc": ""
     },
     {
-      "title": "A0 展板 01 · 总览（841×1189mm）",
+      "title": "2026-漫游症候群-1",
       "src": "assets/intro/intro_05.webp",
       "category": "海报",
       "desc": ""
     },
     {
-      "title": "A0 展板 02 · 内容篇（841×1189mm）",
+      "title": "2026-山有息-1",
       "src": "assets/intro/intro_06.webp",
       "category": "海报",
       "desc": ""
     },
     {
-      "title": "A0 展板 03 · 功能篇（841×1189mm）",
+      "title": "2026-松岗剑诺-1",
       "src": "assets/intro/intro_07.webp",
       "category": "海报",
       "desc": ""
     },
     {
-      "title": "2025-赶时间的人-1",
+      "title": "2025-利雅得世博会展项设计-1",
       "src": "assets/intro/intro_08.webp",
       "category": "海报",
       "desc": ""
     },
     {
-      "title": "2026-漫游症候群-1",
+      "title": "上海大学-华柯麒-砺新志-18168936299-2",
       "src": "assets/intro/intro_09.webp",
-      "category": "海报",
-      "desc": ""
-    },
-    {
-      "title": "2026-漫游症候群-2",
-      "src": "assets/intro/intro_10.webp",
-      "category": "海报",
-      "desc": ""
-    },
-    {
-      "title": "2026-山有息-1",
-      "src": "assets/intro/intro_11.webp",
-      "category": "海报",
-      "desc": ""
-    },
-    {
-      "title": "2026-山有息-2",
-      "src": "assets/intro/intro_12.webp",
-      "category": "海报",
-      "desc": ""
-    },
-    {
-      "title": "2026-松岗剑诺-1",
-      "src": "assets/intro/intro_13.webp",
       "category": "海报",
       "desc": ""
     }
@@ -111,7 +87,7 @@
         },
         {
           "id": "2024-mx1he181",
-          "title": "蓝韵鎏金",
+          "title": "蓝韵鎏金——基于景泰蓝的信息可视化折页设计",
           "category": "信息可视化",
           "desc": "《蓝韵鎏金》 是一套以中国传统非遗工艺——景泰蓝（铜胎掐丝珐琅）为主题的双联信息可视化设计作品，分为《背景概述篇》与《历史发展篇》。项目从地域分布、九大经典器形、七道核心工序、专用制作工具，到跨越宋元至当代“国礼景泰蓝”的演变时间轴及国家级传承人师承关系图谱，对庞杂的非遗文献进行了系统化梳理与图形转译。视觉上提炼景泰蓝标志性的青蓝釉色与鎏金纹样，结合细腻的手绘线稿插画与中英双语层级排版，让古老宫廷技艺以清晰、当代且富有东方韵味的方式被大众读懂与传播。",
           "poster": "assets/works/2024-mx1he181/cover_01.webp",
@@ -196,39 +172,108 @@
       "works": [
         {
           "id": "2026-01",
-          "title": "交互体验 · 用户调研",
-          "category": "交互",
+          "title": "山有息——云南生态文化包装设计",
+          "category": "包装",
           "desc": "包含用户画像、旅程图与界面设计的完整项目作品集。",
-          "poster": null,
+          "poster": "assets/works/2026-01/cover_01.webp",
           "starred": true,
-          "pages": []
+          "pages": [
+            "assets/works/2026-01/page_01.webp",
+            "assets/works/2026-01/page_02.webp",
+            "assets/works/2026-01/page_03.webp",
+            "assets/works/2026-01/page_04.webp",
+            "assets/works/2026-01/page_05.webp",
+            "assets/works/2026-01/page_06.webp",
+            "assets/works/2026-01/page_07.webp",
+            "assets/works/2026-01/page_08.webp",
+            "assets/works/2026-01/page_09.webp",
+            "assets/works/2026-01/page_10.webp",
+            "assets/works/2026-01/page_11.webp",
+            "assets/works/2026-01/page_12.webp",
+            "assets/works/2026-01/page_13.webp",
+            "assets/works/2026-01/page_14.webp",
+            "assets/works/2026-01/page_15.webp",
+            "assets/works/2026-01/page_16.webp",
+            "assets/works/2026-01/page_17.webp",
+            "assets/works/2026-01/page_18.webp",
+            "assets/works/2026-01/page_19.webp",
+            "assets/works/2026-01/page_20.webp",
+            "assets/works/2026-01/page_21.webp",
+            "assets/works/2026-01/page_22.webp",
+            "assets/works/2026-01/page_23.webp",
+            "assets/works/2026-01/page_24.webp",
+            "assets/works/2026-01/page_25.webp",
+            "assets/works/2026-01/page_26.webp",
+            "assets/works/2026-01/page_27.webp",
+            "assets/works/2026-01/page_28.webp",
+            "assets/works/2026-01/page_29.webp",
+            "assets/works/2026-01/page_30.webp",
+            "assets/works/2026-01/page_31.webp",
+            "assets/works/2026-01/page_32.webp",
+            "assets/works/2026-01/page_33.webp",
+            "assets/works/2026-01/page_34.webp",
+            "assets/works/2026-01/page_35.webp",
+            "assets/works/2026-01/page_36.webp",
+            "assets/works/2026-01/page_37.webp",
+            "assets/works/2026-01/page_38.webp",
+            "assets/works/2026-01/page_39.webp",
+            "assets/works/2026-01/page_40.webp",
+            "assets/works/2026-01/page_41.webp",
+            "assets/works/2026-01/page_42.webp",
+            "assets/works/2026-01/page_43.webp",
+            "assets/works/2026-01/page_44.webp",
+            "assets/works/2026-01/page_45.webp",
+            "assets/works/2026-01/page_46.webp",
+            "assets/works/2026-01/page_47.webp",
+            "assets/works/2026-01/page_48.webp",
+            "assets/works/2026-01/page_49.webp",
+            "assets/works/2026-01/page_50.webp",
+            "assets/works/2026-01/page_51.webp",
+            "assets/works/2026-01/page_52.webp"
+          ],
+          "posters": [
+            "assets/works/2026-01/cover_01.webp",
+            "assets/works/2026-01/cover_02.webp"
+          ]
         },
         {
           "id": "2026-02",
-          "title": "动态海报 · 声音图形",
-          "category": "海报",
+          "title": "漫游症候群——基于都市人精神抽离的沉浸式影像装置设计",
+          "category": "交互",
           "desc": "结合节奏与几何秩序的系列海报创作。",
-          "poster": null,
+          "poster": "assets/works/2026-02/cover_01.webp",
           "starred": false,
-          "pages": []
+          "pages": [],
+          "posters": [
+            "assets/works/2026-02/cover_01.webp",
+            "assets/works/2026-02/cover_02.webp"
+          ]
         },
         {
           "id": "2026-03",
-          "title": "插画视觉 · 夜行笔记",
-          "category": "插画",
+          "title": "中国漫画百年回眸数据库动态网页设计",
+          "category": "交互",
           "desc": "以城市夜色为灵感的系列视觉插画。",
-          "poster": null,
+          "poster": "assets/works/2026-03/cover_01.webp",
           "starred": false,
-          "pages": []
+          "pages": [],
+          "posters": [
+            "assets/works/2026-03/cover_01.webp",
+            "assets/works/2026-03/cover_02.webp",
+            "assets/works/2026-03/cover_03.webp"
+          ]
         },
         {
           "id": "2026-04",
-          "title": "持续创作中 · 2026",
-          "category": "品牌",
+          "title": "松岗剑诺——基于吴文化中《季札挂剑》典故的漫剧及IP设计",
+          "category": "AI内容",
           "desc": "正在推进中的最新代表作。",
-          "poster": null,
+          "poster": "assets/works/2026-04/cover_01.webp",
           "starred": false,
-          "pages": []
+          "pages": [],
+          "posters": [
+            "assets/works/2026-04/cover_01.webp"
+          ]
         }
       ],
       "extras": []

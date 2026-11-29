@@ -43,5 +43,147 @@
   "resume": {
     "image": "assets/resume/resume.webp",
     "pdf": "assets/resume/resume.pdf"
-  }
+  },
+  "honors": [
+    {
+      "id": "h-01",
+      "title": "国家奖学金",
+      "level": "国家级",
+      "year": "2025",
+      "src": "assets/honors/honor_01.webp"
+    },
+    {
+      "id": "h-02",
+      "title": "省级优秀毕业生",
+      "level": "省级",
+      "year": "2025",
+      "src": "assets/honors/honor_02.webp"
+    },
+    {
+      "id": "h-03",
+      "title": "硕士研究生一等奖学金",
+      "level": "校级",
+      "year": "2025",
+      "src": "assets/honors/honor_03.webp"
+    },
+    {
+      "id": "h-04",
+      "title": "全国大学生广告艺术大赛 · 国家一等奖",
+      "level": "国家级",
+      "year": "2024",
+      "src": "assets/honors/honor_04.webp"
+    },
+    {
+      "id": "h-05",
+      "title": "中国好创意暨全国数字艺术设计大赛 · 国赛二等奖",
+      "level": "国家级",
+      "year": "2024",
+      "src": "assets/honors/honor_05.webp"
+    },
+    {
+      "id": "h-06",
+      "title": "米兰设计周高校设计展 · 国家级二等奖",
+      "level": "国家级",
+      "year": "2024",
+      "src": null
+    },
+    {
+      "id": "h-07",
+      "title": "未来设计师 NCDA 视觉传达 · 国家三等奖",
+      "level": "国家级",
+      "year": "2024",
+      "src": null
+    },
+    {
+      "id": "h-08",
+      "title": "中国大学生计算机设计大赛 · 国家级三等奖",
+      "level": "国家级",
+      "year": "2023",
+      "src": null
+    },
+    {
+      "id": "h-09",
+      "title": "AIGC 创新设计挑战赛 · 最佳视觉表现奖",
+      "level": "国家级",
+      "year": "2025",
+      "src": null
+    },
+    {
+      "id": "h-10",
+      "title": "大学生创新创业训练计划 · 国家级立项优秀",
+      "level": "国家级",
+      "year": "2024",
+      "src": null
+    },
+    {
+      "id": "h-11",
+      "title": "省级工业与视觉设计大赛 · 一等奖",
+      "level": "省级",
+      "year": "2024",
+      "src": null
+    },
+    {
+      "id": "h-12",
+      "title": "省级数字媒体创意大赛 · 一等奖",
+      "level": "省级",
+      "year": "2024",
+      "src": null
+    },
+    {
+      "id": "h-13",
+      "title": "省级大学生艺术展演 · 平面设计一等奖",
+      "level": "省级",
+      "year": "2023",
+      "src": null
+    },
+    {
+      "id": "h-14",
+      "title": "省级互联网+创新创业大赛 · 银奖",
+      "level": "省级",
+      "year": "2024",
+      "src": null
+    },
+    {
+      "id": "h-15",
+      "title": "省级高校海报双年展 · 优秀作品奖",
+      "level": "省级",
+      "year": "2023",
+      "src": null
+    },
+    {
+      "id": "h-16",
+      "title": "省级青年视觉设计竞赛 · 二等奖",
+      "level": "省级",
+      "year": "2023",
+      "src": null
+    },
+    {
+      "id": "h-17",
+      "title": "省级交互与体验设计挑战赛 · 二等奖",
+      "level": "省级",
+      "year": "2025",
+      "src": null
+    },
+    {
+      "id": "h-18",
+      "title": "本科优秀毕业设计（论文）荣誉证书",
+      "level": "校级",
+      "year": "2025",
+      "src": null
+    },
+    {
+      "id": "h-19",
+      "title": "三好学生标兵 · 荣誉称号",
+      "level": "校级",
+      "year": "2024",
+      "src": null
+    },
+    {
+      "id": "h-20",
+      "title": "SIEMENS 研发部优秀实习设计师致谢函",
+      "level": "企业荣誉",
+      "year": "2026",
+      "src": null
+    }
+  ]
 }
