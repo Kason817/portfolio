@@ -154,9 +154,9 @@ export class StreetLifeManager {
     if (bollardGltf) this.assets.bollard = normalizeModel(bollardGltf.scene, 0.72).wrap;
     if (drainGltf) this.assets.drain = normalizeModel(drainGltf.scene, 0.048).wrap;
     // 墙后探头行道树（树干与下冠完全置于墙后安全距离，仅顶部枝冠从墙头上方自然探出，绝不穿墙）
-    if (ginkgoGltf) this.assets.treeGinkgo = normalizeModel(ginkgoGltf.scene, 4.7).wrap;
-    if (camphorGltf) this.assets.treeCamphor = normalizeModel(camphorGltf.scene, 4.6).wrap;
-    if (planeGltf) this.assets.treePlane = normalizeModel(planeGltf.scene, 4.8).wrap;
+    if (ginkgoGltf) this.assets.treeGinkgo = normalizeModel(ginkgoGltf.scene, 5.05).wrap;
+    if (camphorGltf) this.assets.treeCamphor = normalizeModel(camphorGltf.scene, 4.95).wrap;
+    if (planeGltf) this.assets.treePlane = normalizeModel(planeGltf.scene, 5.15).wrap;
 
     this.loaded = true;
     this.populateSegments(segs, lampPosts);
@@ -341,12 +341,12 @@ export class StreetLifeManager {
         }
       }
 
-      // 7) 墙后克制探头的定制 3D 行道树（Z 退至墙后 -2.45 安全深度，绝不穿墙面；抬高底座让枝冠仅从墙头上方自然探出）
+      // 7) 墙后克制探头的定制 3D 行道树（Z 退至墙后 -2.45 安全深度，绝不穿墙面；高度略抬高让枝冠更舒展）
       const treeSpecs = [
-        { key: 'treePlane',   x: -L * 0.72, y: 0.55, z: CONFIG.wallZ - 2.45, yaw: 0.4,  tiltZ: 0.02 },
-        { key: 'treeCamphor', x: -L * 0.82, y: 0.58, z: CONFIG.wallZ - 2.42, yaw: -0.6, tiltZ: -0.015 },
-        { key: 'treeGinkgo',  x: -L * 0.62, y: 0.56, z: CONFIG.wallZ - 2.42, yaw: 1.1,  tiltZ: 0.015 },
-        { key: 'treePlane',   x: -L * 0.28, y: 0.55, z: CONFIG.wallZ - 2.48, yaw: -1.4, tiltZ: -0.02 },
+        { key: 'treePlane',   x: -L * 0.72, y: 0.9,  z: CONFIG.wallZ - 2.45, yaw: 0.4,  tiltZ: 0.02 },
+        { key: 'treeCamphor', x: -L * 0.82, y: 0.94, z: CONFIG.wallZ - 2.42, yaw: -0.6, tiltZ: -0.015 },
+        { key: 'treeGinkgo',  x: -L * 0.62, y: 0.92, z: CONFIG.wallZ - 2.42, yaw: 1.1,  tiltZ: 0.015 },
+        { key: 'treePlane',   x: -L * 0.28, y: 0.9,  z: CONFIG.wallZ - 2.48, yaw: -1.4, tiltZ: -0.02 },
       ];
       const ts = treeSpecs[si];
       if (ts && this.assets[ts.key]) {

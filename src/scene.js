@@ -481,23 +481,20 @@ export class Stage {
         L = u + 1.6;
       }
 
-      // Poly Haven 真实扫描 PBR 墙体：总览=清水混凝土 | 2024=校园抹灰 | 2025=复古红砖 | 2026=雨后湿润深青墨绿釉面砖(参考图 1)
-      const is2026WetBrick = !def.isIntro && si === 3;
-      const wallTexKey = is2026WetBrick ? 'panel' : theme.wall;
-      if (!wallTexCache[wallTexKey]) wallTexCache[wallTexKey] = loadPBRTextures(wallTexKey, this.manager, this.maxAniso);
-      const baseWT = wallTexCache[wallTexKey];
-      const tile = (wallTexKey === 'panel') ? (is2026WetBrick ? 2.2 : 2.6) : 3.4;
+      // Poly Haven 真实扫描 PBR 墙体(清水混凝土 / 复古红砖 / 校园抹灰)
+      if (!wallTexCache[theme.wall]) wallTexCache[theme.wall] = loadPBRTextures(theme.wall, this.manager, this.maxAniso);
+      const baseWT = wallTexCache[theme.wall];
+      const tile = theme.wall === 'panel' ? 2.6 : 3.4;
       const cloneT = (src) => { const t = src.clone(); t.needsUpdate = true; t.repeat.set(L / tile, CONFIG.wallH / tile); t.anisotropy = this.maxAniso; return t; };
-      const tint = is2026WetBrick ? '#2d5359' : (theme.wall === 'campus' ? '#c8cee0' : theme.wall === 'concrete' ? '#8c9ba6' : '#e6ccb8');
+      const tint = theme.wall === 'campus' ? '#c8cee0' : theme.wall === 'concrete' ? '#8c9ba6' : '#e6ccb8';
       const wallMat = new THREE.MeshStandardMaterial({
         color: tint,
         map: cloneT(baseWT.map),
         normalMap: cloneT(baseWT.normalMap),
         roughnessMap: cloneT(baseWT.roughnessMap),
-        normalScale: is2026WetBrick ? new THREE.Vector2(1.55, 1.55) : new THREE.Vector2(1.15, 1.15),
-        roughness: is2026WetBrick ? 0.34 : 0.92,
-        metalness: is2026WetBrick ? 0.16 : 0.02,
-        envMapIntensity: is2026WetBrick ? 1.25 : 0.7,
+        normalScale: new THREE.Vector2(1.15, 1.15),
+        roughness: 0.92,
+        metalness: 0.02,
       });
       const wall = new THREE.Mesh(new THREE.PlaneGeometry(L, CONFIG.wallH), wallMat);
       wall.position.set(-L / 2, CONFIG.wallH / 2, CONFIG.wallZ);
@@ -607,32 +604,23 @@ export class Stage {
     group.add(recess, glass, glowWash);
   }
 
-  /** 2026 雨夜湿润墨绿砖墙细节（参考图 1）：顶部暖光长虹玻璃横气窗 + 段首工业金属暗门暖光灯带 */
+  /** 2026 暗夜清水混凝土墙细节：安藤风模板拼缝与对拉螺栓孔 + 工业金属暗门与暖光竖灯带 */
   addConcreteWallDetails(group, L) {
-    // 1. 上方暖光长虹玻璃横气窗（参考图 1 左上方，嵌在墙头上沿、不遮挡任何海报）
-    const trW = 2.05, trH = 0.44, trY = CONFIG.wallH - 0.34;
-    const trU = Math.min(L - 1.6, 3.1);
-    const frameMat = new THREE.MeshStandardMaterial({ color: '#141a1e', roughness: 0.55, metalness: 0.45 });
-    const trFrame = new THREE.Mesh(new THREE.BoxGeometry(trW + 0.1, trH + 0.08, 0.08), frameMat);
-    trFrame.position.set(-trU, trY, CONFIG.wallZ + 0.02);
-    const trGlass = new THREE.Mesh(
-      new THREE.PlaneGeometry(trW, trH),
-      new THREE.MeshBasicMaterial({ map: this.ribbedTransomTex }),
+    // 1. 清水混凝土模板拼缝 + 2x2 对拉螺栓孔叠加层
+    const formTex = this.concreteFormTex.clone();
+    formTex.needsUpdate = true;
+    formTex.repeat.set(Math.max(2, L / 2.8), 1.35);
+    const formMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(L, CONFIG.wallH),
+      new THREE.MeshBasicMaterial({ map: formTex, transparent: true, opacity: 0.92, depthWrite: false }),
     );
-    trGlass.position.set(-trU, trY, CONFIG.wallZ + 0.062);
-    const trGlow = new THREE.Mesh(
-      new THREE.PlaneGeometry(2.6, 1.1),
-      new THREE.MeshBasicMaterial({
-        map: this.glowTex, color: '#ffbd68', transparent: true, opacity: 0.24,
-        blending: THREE.AdditiveBlending, depthWrite: false,
-      }),
-    );
-    trGlow.position.set(-trU, trY - 0.08, CONFIG.wallZ + 0.072);
-    group.add(trFrame, trGlass, trGlow);
+    formMesh.position.set(-L / 2, CONFIG.wallH / 2, CONFIG.wallZ + 0.005);
+    group.add(formMesh);
 
-    // 2. 段首凹嵌式工业金属暗门 + 竖向暖光灯带（冷墨绿湿砖 × 暖琥珀光撞色）
+    // 2. 段首凹嵌式工业金属暗门 + 竖向暖光灯带
     const doorU = 0.84, doorW = 0.84, doorH = 2.66, doorY = 1.48;
-    const leafMat = new THREE.MeshStandardMaterial({ color: '#1d252b', roughness: 0.46, metalness: 0.58 });
+    const frameMat = new THREE.MeshStandardMaterial({ color: '#14181f', roughness: 0.65, metalness: 0.45 });
+    const leafMat = new THREE.MeshStandardMaterial({ color: '#232830', roughness: 0.52, metalness: 0.55 });
     const frame = new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.16, doorH + 0.12, 0.11), frameMat);
     frame.position.set(-doorU, doorY, CONFIG.wallZ + 0.025);
     const leaf = new THREE.Mesh(new THREE.BoxGeometry(doorW, doorH - 0.06, 0.06), leafMat);
