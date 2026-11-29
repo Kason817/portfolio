@@ -347,7 +347,8 @@ window.addEventListener('keydown', (e) => {
 function playCinemaSubtitles() {
   const el = $('#subtitle');
   if (!el) return;
-  const isMob = window.innerWidth <= 860 || (navigator.maxTouchPoints || 0) > 0 || window.matchMedia('(pointer: coarse)').matches;
+  // 仅真实手机设备或窄屏手机视口显示滑动提示，避免带触控屏的 Windows 笔记本被误判为手机
+  const isMob = window.innerWidth <= 860 || /Android|iPhone|iPad|iPod|Mobile|MicroMessenger/i.test(navigator.userAgent);
   const lines = [
     isMob ? '手指左右滑动，可加速前行或时光倒带' : '滚动鼠标滚轮，可加速前行或时光倒带',
     '点击墙面海报，展开完整作品集档案',
