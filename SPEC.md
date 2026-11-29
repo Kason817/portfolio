@@ -2,51 +2,64 @@
 
 > 最后同步时间：2026-11-29
 > 项目路径：`C:\Users\77prince\.gemini\antigravity\scratch\portfolio`
-> 开发命令：`npm run dev`（`http://localhost:5173`）/ `npm run build`（输出 `dist/`，`base: './'`，可直接部署 GitHub Pages）
+> Git 仓库：`https://github.com/Kason817/portfolio.git`（已配置本机 Git 授权，可直接 `git push origin main`）
+> 线上双托管（每次 `git push origin main` 自动同步构建）：
+> - **Cloudflare 高速访问（主推给 HR / 二维码指向）**：`https://portfolio.whrkgyfhcc.workers.dev`
+> - **GitHub Pages 备份**：`https://kason817.github.io/portfolio/`
+> - **静态永久二维码**：`portfolio_qr.png`（可用 `node scripts/make-qr.mjs "<网址>" "portfolio_qr.png"` 离线重生成）
+> 开发命令：`npm run dev`（`http://localhost:5173`）/ `npm run build`（输出 `dist/`，`base: './'`）
 
 ---
 
-## 一、已完成的核心架构与功能（现状 100% 可运行、流畅 60fps）
+## 一、已完成的核心架构与功能（现状 100% 线上运行、流畅 60fps）
 
-1. **首页 3D 电影街景（`src/scene.js` + `src/config.js` + `src/skyline.js`）**
-   - **4 段循环场景**：`总览`（两排满印海报拼贴引入墙）→ `2024`（校园蓝调黄昏）→ `2025`（复古红砖暖灯）→ `2026`（暗夜清水混凝土）。
-   - **真实 PBR 材质（Poly Haven 1K WebP，共 2.05MB）**：清水混凝土、复古红砖、校园抹灰、人行道石板、雨夜沥青（`public/assets/pbr/`），墙顶压顶石/立柱/踢脚线/路缘石均已 PBR 材质化。
-   - **雨后局部水滩倒影**：1024×512 隔帧 `Reflector` + 局部积水水滩 Alpha 蒙版（90% 为实心粗糙湿润沥青，仅在几块不规则水滩透出清晰倒影）。
-   - **2.5D 电影级远景视差层 + 空气感粒子**（`src/skyline.js`）：4 套无缝循环远景天际线（0.26× 视差 + 年份 Crossfade）+ 75 颗轻量微光尘 / 暗夜微雨丝。
-   - **固定场景路灯 + 2 盏 SpotLight 自动接力**，灯光柔和克制无过曝。
-   - **自适应墙面海报**：支持 A3 竖版与宽幅连板按上传图片真实宽高比自动铺墙。
+1. **首页 3D 电影街景与光影升级（`src/scene.js` + `src/textures.js` + `src/config.js` + `src/skyline.js`）**
+   - **4 段循环电影场景**：
+     - `总览`：18 张横平竖直两排成组满贴海报墙 + 清水混凝土墙。
+     - `2024`（校园蓝调黄昏）：建筑竖向分格缝 + 段首磨砂方格玻璃砖暖光竖窗 + 海报防发白提对比饱和度 + 墙后 3D 香樟与林荫树。
+     - `2025`（复古红砖暖灯）：红砖灰缝透印海报法线 + 墙头/空隙双层立体秋夜绿黄爬山虎与砖墙真实投影 + 墙后 3D 金黄银杏。
+     - `2026`（暗夜清水混凝土）：安藤风模板拼缝与 2×2 对拉螺栓孔 + 段首工业金属暗门与竖向暖光灯带 + 墙后 3D 梧桐与林荫树。
+   - **电影级零负担渲染包**：`THREE.AgXToneMapping`（1.25× 平衡曝光）+ 定制夜街 IBL 环境贴图 + 全道具接触 AO 软影（Contact AO）与墙根返潮暗带 + 路灯地面湿润暖光反光斑 + 全程 2 盏柔和下照壁灯 + **仅桌面端开启单灯轻量 `512px` 动态柔影**（手机端自动关闭省电）。
+   - **真实纸张海报系统**：分墙体透印法线（砖缝/混凝土浆糊/校园折痕）+ 偶发极轻微纸边微磨损 + 印刷纸防过曝色彩保真 + 支持**单作品多连展板封面（`posters` 数组）**在 3D 墙面紧挨等高排布、点击均进入同一作品详情。
+   - **雨后局部水滩倒影**：桌面 `1024×512` / 手机 `512×256` 隔帧 `Reflector` + 局部积水水滩 Alpha 蒙版。
+   - **并发分批加载**：首屏全并发加载（主角 IP + 总览海报 + 首屏 PBR + 植被箱/路桩/排水格栅）+ 8s 单图超时兜底；3D 墙面封面统一压至 `1024px` WebP。
 2. **主角 IP 小人（`src/character.js` + `public/assets/models/ip.glb`）**
-   - 9 骨骼自动绑定（含左右膝盖）+ **Rest Pose 归中偏置补偿**，已实现真正左右脚交错迈步；兼容原生带动画 GLB（若替换 Mixamo 动画模型自动启用 `AnimationMixer`）。
-   - **星标代表作停步表演**：走到 `starred: true` 的代表作前自动刹停，三段式转身看向屏幕（头部先行微歪头 → 身体跟转 → 轻抬手打招呼），顶部浮出画廊展签式提示框，结束后转回继续前行。
-   - 正面平视柔光 + 低位反光板补光，已消除正面鼻下八字影。
+   - 9 骨骼自动绑定（含斜向贴合空隙的动态手臂蒙皮，已彻底修复蹦跳挥手拉扯裤子的问题）+ Rest Pose 归中偏置补偿 + 星标代表作三段式停步转身表演。
+   - 已缓存 `ip.glb` 供「关于」页 3D 展台 0 体积复用（`createShowcaseCharacter()`）。
 3. **定制 3D 生灵与夜街道具（`src/props.js` + `public/assets/models/`）**
-   - **4 种城市小鸟生态**（树麻雀 `sparrow.glb`、白头鹎 `bird_bulbul.glb`、白鹡鸰 `bird_wagtail.glb`、珠颈斑鸠 `bird_dove.glb`，均已剥离 `FlightRoot` 位移轨道并校准 `-X` 嘴尖朝向）：轮换飞入停留，4 套多变起降航线与落地点；总览/2024/2025 墙头压顶石上分别有麻雀/白头鹎/珠颈斑鸠连蹦两下张望。
-   - **长椅 & 多花色小猫**（`bench.glb` + `cat.glb`，自动避让路灯杆防遮挡）：长椅猫周期性慵懒舔毛、地上猫安稳蹲坐并转头目送小人、墙头猫俯瞰风景。
-   - **致敬垃圾桶拟人**：银色等高垃圾桶人（`bin_1.glb`，高 1.85，2026 段出现 1 次）+ 躺地垃圾桶人（`bin_2.glb`，2025 段）。
-   - **夜街细节点缀**：混凝土花槽（`planter.glb`）、前景路缘反光路桩（`bollard.glb`）、马路边铸铁排水格栅（`drain.glb`）。
-   - 全部后台异步非阻塞加载 + 屏幕外自动裁剪隐藏，零卡顿。
-4. **沉浸式 UI 与字体（`index.html` + `src/style.css` + `src/main.js`）**
-   - 本地内嵌正版**阿里巴巴普惠体 3.0**（`public/assets/fonts/`，0 外链依赖）。
-   - 顶部细字中文 + 等高大写英文 + 贯穿细横线；左下角粗体纯年份 + 大标题；右下角右对齐进度条 + 上移圆形暂停键；开场无声电影字幕轮播 3 句交互提示后自动消失；零延迟 1:1 粗体大箭头光标。
-5. **内页与隐藏全站后台（`src/pages.js` + `src/showcase.js` + `src/admin.js` + `src/storage.js`）**
-   - **作品 WORK**：按 `2026 / 2025 / 2024` 年份降序分组归档，每组标注作品数量，分类筛选联动实时更新数量并自动隐藏空年份；Behance 风格连续拼接长图阅读页 + 点击任意展板弹出 **1:1 高清滚轮缩放拖拽查看器**；已彻底清除面向访客的任何快捷键提示。
-   - **关于 ABOUT**：左侧升级为**可拖拽 360° 旋转的 3D IP 小人展台**（`src/showcase.js` 直接复用已加载的 `ip.glb`，0 额外体积，带惯性甩动、轻微俯仰视角、闲置慢速自转、轻点小人挥手跳起、双击复位；关闭/切换页面自动完整 `dispose` 并释放 WebGL 上下文，无 WebGL 时优雅回退静态图）。
-   - **简历 RESUME**：实时毛玻璃模糊 3D 街景背景 + 可拖拽物理晃动 3D 挂牌样机 + 点击放大 + PDF 下载。
-   - **联系 CONTACT**：实时毛玻璃模糊 3D 街景背景 + 可拖拽 3D 晃动软木线索板，含 4 款自由错落设计师联络载体、11 张生活照+IP写真（点击可翻阅全套相册）、微信二维码扫码卡片（`public/assets/wechat_qr.jpg`）、地图/CMYK/便签底图素材与精确图钉红线。
-   - **隐藏管理面板（仅用户知晓：`Ctrl + Shift + E`）**：支持满印海报墙、作品增删改/星标/原图无损上传 4–8 张长图、关于、简历（原图无损）、联系编辑，IndexedDB 本地持久化 + JSON 备份导入导出。
+   - 4 种城市小鸟生态 + 长椅/多花色小猫 + 两款垃圾桶拟人 + 花槽/路桩/排水格栅 + 4 种墙后安全纵深 3D 行道树（`tree_ginkgo.glb` / `tree_camphor.glb` / `tree_plane.glb` / `tree_shade.glb`，带微风轻摆、零穿墙）。
+4. **内页与互动系统（`src/pages.js` + `src/showcase.js` + `src/honors.js`）**
+   - **作品 WORK**：按 `2026 → 2025 → 2024` 年份降序归档与分类筛选计数联动；Behance 连续长图阅读页 + **高清缩放查看器（桌面滚轮拖拽 + 手机双指捏合缩放/单指平移）**。
+   - **关于 ABOUT（单屏融合版式）**：顶部全宽自动滚动荣誉带 + 左上返回 + 左上无框通透 360° 3D IP 小人展台（退出自动 `dispose` 释放上下文）+ 左下紧凑 3D 扇形翻阅证书叠 + 右侧个人档案。
+   - **简历 RESUME**：实时毛玻璃 3D 背景 + 物理晃动 3D 挂牌 + 放大 + PDF 下载（移动端底栏已上移避开浏览器底栏）。
+   - **联系 CONTACT**：1020×610 原画布整体等比 `scale` 缩放的 3D 晃动软木线索板（双端比例与排版 100% 一致）+ 11 张相册 + 微信二维码弹窗。
+5. **移动端双屏适配 & 隐藏快捷键（`src/main.js` + `src/style.css`）**
+   - 竖屏拉近取景（~1.6×）+ 单行顶栏 + 排水井平齐开场字幕（含手机专属「本作品集网站电脑端体验更佳」与左右滑动提示）+ 上下分层底栏零遮挡 + 左右滑屏手势 + 手机端触控点海报即时射线检测。
+   - 横屏矮视口紧凑适配 + Android 全屏按钮（iOS/微信自动隐藏）。
+   - **隐藏快捷键（仅用户知晓，界面零提示）**：
+     - `Ctrl + Shift + E`：全站管理面板（满印海报墙、作品多连展板与长图集、关于、荣誉证书批量上传、简历、联系、JSON 导入导出）。
+     - `Ctrl + Shift + M`：桌面端内置手机模拟预览（一键切换 `390×844` / `844×390` / `375×667`）。
+6. **工程提速与常用脚本（`scripts/`）**
+   - `node scripts/unpack-backup.mjs "<backup.json路径>"`：一键解包管理面板导出的备份 JSON 为 `public/assets/` 独立 WebP 文件并更新 `data/works.json` / `data/profile.json`。
+   - `node scripts/subset-fonts.mjs`：从 `node_modules` 原始完整阿里巴巴普惠体 3.0 扫描全站字符重新生成瘦身 WOFF2 字体（从 `10.3 MB` 降至数百 KB，随时可重跑、永不缺字）。
+   - `node scripts/make-qr.mjs "<网址>" "portfolio_qr.png"`：0.2 秒离线生成高清静态二维码 PNG。
 
 ---
 
-## 二、待办清单（供新对话 / Claude Opus 5.5 继续推进）
+## 二、后续待办（供新对话直接接手）
 
-1. ~~**「关于 ABOUT」与「作品 WORK」互动升级**~~（已完成 ✅）
-2. **可选精修（按用户反馈微调）**
-   - 2.5D 远景视差层若用户想换成更高精度的预渲染概念图，可对比决定是否替换。
-   - 移动端竖屏适配与可选环境音（微雨/脚步声，默认静音）。
-3. **最终内容固化与 GitHub Pages 上线**
-   - 用户通过 `Ctrl + Shift + E` 上传完全部真实作品并「导出备份 JSON」后，用脚本将 JSON 中的原图解包为 `public/assets/works/<id>/page_N.webp` 独立文件并写入 `data/works.json` / `data/profile.json`（保留 `loading="lazy"` 按需加载）。
-   - 执行 `gh auth login` 并推送部署到 GitHub Pages。
+1. **最终版内容更新与对齐**
+   - 用户通过 `Ctrl + Shift + E` 补齐剩余作品、荣誉证书与个人文案并导出最终版 `portfolio-backup-xxxx.json` 后：
+     1. 运行 `node scripts/unpack-backup.mjs "<最新JSON路径>"` 覆盖固化静态资源与 `data/`；
+     2. 运行 `node scripts/subset-fonts.mjs` 重新扫描全部最新文案对齐字体子集，确保不缺任何新字；
+     3. 运行 `npm run build` 并 `git add -A && git commit && git push origin main`，自动同步更新 GitHub Pages 与 Cloudflare 线上版。
+2. **可选微调（按用户反馈）**
+   - 若用户希望手机端也尝试开启单灯轻量 `512px` 动态阴影，可在 `src/scene.js` 放开 `isMobileGPU` 限制实测流畅度。
+   - 若用户后续想把 Cloudflare 二级域名从 `whrkgyfhcc` 改为自定义前缀，改完后运行 `node scripts/make-qr.mjs` 重生成 `portfolio_qr.png` 即可。
+
+---
 
 ## 三、性能红线（切勿回退踩坑）
-- **不要**重新引入 `EffectComposer` + `HalfFloatType` MSAA + `UnrealBloomPass`（会导致核显掉帧卡顿）或全屏 `mix-blend-mode: difference`（会阻塞 Chrome 合成器导致鼠标延迟）。
+- **不要**重新引入 `EffectComposer` + `HalfFloatType` MSAA + `UnrealBloomPass`（核显掉帧）或全屏 `mix-blend-mode: difference`（阻塞合成器导致光标延迟）。
 - **不要**对已经 `meshopt` 压缩过的 `ip.glb` 或带骨骼动画的鸟类 `.glb` 做 `--simplify` 减面（会破面）。
+- **不要**把未压缩的 `.fbx` 或超百兆源文件提交进 Git（`.gitignore` 已排除 `*.fbx`）。

@@ -21,6 +21,7 @@
     "vite": "^8.4.0"
   },
   "devDependencies": {
-    "sharp": "^0.35.5"
+    "sharp": "^0.35.5",
+    "subset-font": "^2.9.0"
   }
 }
