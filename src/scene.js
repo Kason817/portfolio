@@ -45,6 +45,7 @@ export class Stage {
     this.busStopGltf = null;
     this._busStopLoader = new GLTFLoader();
     this._busStopLoader.setMeshoptDecoder(MeshoptDecoder);
+    this._setupWeChatVideoUnlock();
     this.pointer = new THREE.Vector2(9, 9);
     this.parallax = new THREE.Vector2();
     this.hovered = null;
@@ -472,12 +473,67 @@ export class Stage {
     return this.busStopGltf;
   }
 
+  /** 微信（iOS/安卓）与移动端视频预热解锁：在 WeixinJSBridgeReady 或首次触屏时统一解锁公交站视频播放权限 */
+  _setupWeChatVideoUnlock() {
+    if (this._wxUnlockBound) return;
+    this._wxUnlockBound = true;
+    const unlockAll = () => {
+      if (!this.busVideos.length) return;
+      for (const bv of this.busVideos) {
+        if (bv.unlocked) continue;
+        try {
+          const pr = bv.vid.play();
+          if (pr && typeof pr.then === 'function') {
+            pr.then(() => {
+              bv.unlocked = true;
+              if (!bv.playing) bv.vid.pause();
+            }).catch(() => {});
+          } else {
+            bv.unlocked = true;
+            if (!bv.playing) bv.vid.pause();
+          }
+        } catch {}
+      }
+    };
+    this._unlockBusVideos = unlockAll;
+    const onWxReady = () => {
+      if (window.WeixinJSBridge?.invoke) {
+        try { window.WeixinJSBridge.invoke('getNetworkType', {}, unlockAll); } catch { unlockAll(); }
+      } else {
+        unlockAll();
+      }
+    };
+    document.addEventListener('WeixinJSBridgeReady', onWxReady, false);
+    const onGesture = () => {
+      unlockAll();
+      if (this.busVideos.length && this.busVideos.every((b) => b.unlocked)) {
+        window.removeEventListener('touchstart', onGesture, true);
+        window.removeEventListener('pointerdown', onGesture, true);
+      }
+    };
+    window.addEventListener('touchstart', onGesture, { capture: true, passive: true });
+    window.addEventListener('pointerdown', onGesture, { capture: true, passive: true });
+  }
+
+  _getBusVideoHost() {
+    let host = document.getElementById('busVideoHost');
+    if (!host) {
+      host = document.createElement('div');
+      host.id = 'busVideoHost';
+      // 必须保持在视口内非 display:none（2px 极微透明），iOS 微信 WKWebView 才会持续硬件解码视频帧
+      host.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.001;pointer-events:none;overflow:hidden;z-index:-1;';
+      document.body.appendChild(host);
+    }
+    return host;
+  }
+
   disposeBusVideos() {
     for (const bv of this.busVideos) {
       try {
         bv.vid.pause();
         bv.vid.removeAttribute('src');
         bv.vid.load();
+        bv.vid.remove();
       } catch {}
       bv.vTex?.dispose();
     }
@@ -1082,11 +1138,17 @@ export class Stage {
               vid.muted = true;
               vid.defaultMuted = true;
               vid.loop = true;
+              vid.autoplay = true;
               vid.playsInline = true;
+              vid.setAttribute('muted', '');
+              vid.setAttribute('autoplay', '');
               vid.setAttribute('playsinline', '');
-              vid.setAttribute('webkit-playsinline', '');
+              vid.setAttribute('webkit-playsinline', 'true');
+              vid.setAttribute('x5-playsinline', 'true');
+              vid.setAttribute('x5-video-player-type', 'h5');
               vid.crossOrigin = 'anonymous';
-              vid.preload = 'metadata';
+              vid.preload = 'auto';
+              this._getBusVideoHost().appendChild(vid);
 
               const vTex = new THREE.VideoTexture(vid);
               vTex.flipY = false; // glTF UV 原点在左上角
@@ -1105,7 +1167,10 @@ export class Stage {
                 metalness: 0.04,
                 envMapIntensity: 0.28,
               });
-              this.busVideos.push({ vid, vTex, seg: segObj, u: it.u, playing: false });
+              this.busVideos.push({ vid, vTex, seg: segObj, u: it.u, playing: false, unlocked: false });
+              if (window.WeixinJSBridge?.invoke) {
+                try { window.WeixinJSBridge.invoke('getNetworkType', {}, () => this._unlockBusVideos?.()); } catch {}
+              }
             } else {
               // 暂未上传视频时保留模型默认深色灯箱屏，微调柔和背光
               o.material = o.material.clone();
@@ -1550,10 +1615,15 @@ export class Stage {
         if (shouldPlay && !bv.playing) {
           bv.playing = true;
           const pr = bv.vid.play();
-          if (pr && pr.catch) pr.catch(() => { bv.playing = false; });
+          if (pr && pr.then) {
+            pr.then(() => { bv.unlocked = true; }).catch(() => { bv.playing = false; });
+          }
         } else if (!shouldPlay && bv.playing) {
           bv.playing = false;
           bv.vid.pause();
+        }
+        if (bv.playing && bv.vid.readyState >= 2) {
+          bv.vTex.needsUpdate = true;
         }
       }
     }
