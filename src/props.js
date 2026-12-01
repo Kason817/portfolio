@@ -235,7 +235,17 @@ export class StreetLifeManager {
 
   avoidLamps(seg, preferredLocalX, lampUs, minGap = 1.85) {
     let localX = preferredLocalX;
-    for (let tries = 0; tries < 4; tries++) {
+    const busZones = (seg.items || [])
+      .filter((it) => it.isBusStop)
+      .map((it) => ({ min: it.u - 3.15, max: it.u + 3.25, mid: it.u }));
+    for (let tries = 0; tries < 6; tries++) {
+      const localU = -localX;
+      const bz = busZones.find((z) => localU > z.min && localU < z.max);
+      if (bz) {
+        const targetU = localU >= bz.mid ? bz.max + 0.5 : bz.min - 0.5;
+        localX = THREE.MathUtils.clamp(-targetU, -seg.L + 1.8, -1.8);
+        continue;
+      }
       const worldU = seg.P - localX;
       const hit = lampUs.find((lu) => Math.abs(lu - worldU) < minGap);
       if (!hit) break;

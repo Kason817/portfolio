@@ -129,10 +129,17 @@ export class AdminPanel {
               <div class="adm-yr-h"><b>${y.year}</b><button type="button" data-add="${yi}">+ 新增</button></div>
               ${y.works.map((w, wi) => {
                 const pc = getWorkPosters(w).length;
+                const isVid = !!(w.isVideo || w.video);
                 return `
-                <div class="adm-witem ${sel && sel.yi === yi && sel.wi === wi ? 'on' : ''}" data-yi="${yi}" data-wi="${wi}">
-                  <span>${w.starred ? '★ ' : ''}${w.title}</span>
-                  <em>${w.category || ''}${pc > 1 ? ` · ${pc}连板` : ''} · ${(w.pages || []).length}张</em>
+                <div class="adm-witem ${sel && sel.yi === yi && sel.wi === wi ? 'on' : ''}" data-yi="${yi}" data-wi="${wi}" draggable="true">
+                  <div class="adm-witem-main">
+                    <span>${w.starred ? '★ ' : ''}${isVid ? '🚌 ' : ''}${w.title}</span>
+                    <em>${w.category || ''}${isVid ? ' · 视频' : (pc > 1 ? ` · ${pc}连板` : '')} · ${(w.pages || []).length}张</em>
+                  </div>
+                  <div class="adm-witem-ord">
+                    <button type="button" data-wup="${yi}:${wi}" title="上移" ${wi === 0 ? 'disabled' : ''}>↑</button>
+                    <button type="button" data-wdn="${yi}:${wi}" title="下移" ${wi === y.works.length - 1 ? 'disabled' : ''}>↓</button>
+                  </div>
                 </div>`;
               }).join('')}
             </div>`).join('')}
@@ -141,29 +148,54 @@ export class AdminPanel {
           ${curW ? `
             <div class="adm-row2">
               <label>作品名称<input id="wTitle" value="${esc(curW.title)}" /></label>
-              <label>作品分类<input id="wCat" value="${esc(curW.category || '')}" placeholder="品牌 / 海报 / 展板 / 交互" /></label>
+              <label>作品分类<input id="wCat" value="${esc(curW.category || '')}" placeholder="品牌 / 海报 / 展板 / 交互 / 视频" /></label>
             </div>
             <label>项目简介<textarea id="wDesc" rows="2">${esc(curW.desc || '')}</textarea></label>
             <label class="adm-check">
               <input type="checkbox" id="wStar" ${curW.starred ? 'checked' : ''} />
               <span><b>★ 设为星标代表作</b>（小人走到墙上这幅作品前会自动停下，转身面向屏幕思考）</span>
             </label>
+            <label class="adm-check adm-check-vid">
+              <input type="checkbox" id="wIsVideo" ${(curW.isVideo || curW.video) ? 'checked' : ''} />
+              <span><b>🚌 设为公交站视频作品</b>（在 3D 墙面自适应生成贴墙公交站，右侧播放视频，左侧可选自定义海报）</span>
+            </label>
+            ${(curW.isVideo || curW.video) ? `
             <div class="adm-sec">
               <div class="adm-sec-h">
-                <b>墙面封面图 / 多连展板（可多选上传，按序紧挨贴在 3D 墙面，点击均进入本作品）</b>
-                <label class="adm-btn primary">+ 上传封面图（可多选）<input type="file" id="wCoverUp" accept="image/*" multiple hidden /></label>
+                <b>右侧公交站广告屏视频（MP4 / WebM，建议 ≤ 15 MB）</b>
+                <label class="adm-btn primary">+ 上传视频<input type="file" id="wVideoUp" accept="video/mp4,video/webm,video/*" hidden /></label>
+              </div>
+              ${curW.video ? `
+                <div class="adm-vid-box">
+                  <video src="${curW.video}" controls muted playsinline preload="metadata"></video>
+                  <div class="adm-pctrl">
+                    <span>${curW.video.startsWith('data:') ? '已上传本地视频（导出 JSON 可自动解包同步 GitHub）' : esc(curW.video)}</span>
+                    <button type="button" id="wVideoDel">删</button>
+                  </div>
+                </div>` : '<div class="adm-hint">暂未上传视频（公交站右侧将显示默认暗色灯箱屏；上传 MP4 后即在 3D 街景中实时循环播放）</div>'}
+              <label style="margin-top:8px;">或填写视频路径 / 外链（可选）<input id="wVideoUrl" value="${curW.video && !curW.video.startsWith('data:') ? esc(curW.video) : ''}" placeholder="例如 assets/works/xxx/video.mp4 或 https://..." /></label>
+              <label style="margin-top:8px;">公交站箭头路牌标签（独立于作品分类，逗号分隔自动往下生成多块箭头牌）<input id="wBusTags" value="${esc(curW.busTags || '')}" placeholder="例如：视频作品，三维动画，概念短片（留空默认显示「视频作品」）" /></label>
+            </div>` : ''}
+            <div class="adm-sec">
+              <div class="adm-sec-h">
+                <b>${(curW.isVideo || curW.video)
+                  ? '左侧公交站海报图（可选：不传时默认显示复古蓝白公交站牌，上传后完整替换成你的海报）'
+                  : '墙面封面图 / 多连展板（可多选上传，按序紧挨贴在 3D 墙面，点击均进入本作品）'}</b>
+                <label class="adm-btn primary">+ 上传封面图${(curW.isVideo || curW.video) ? '' : '（可多选）'}<input type="file" id="wCoverUp" accept="image/*" ${(curW.isVideo || curW.video) ? '' : 'multiple'} hidden /></label>
               </div>
               <div class="adm-pages">
                 ${curPosters.length ? curPosters.map((src, ci) => `
                   <div class="adm-pitem">
                     <img src="${src}" alt="" />
                     <div class="adm-pctrl">
-                      <span>${ci === 0 ? '展板 #1 (主)' : `展板 #${ci + 1}`}</span>
+                      <span>${(curW.isVideo || curW.video) ? '左侧海报' : (ci === 0 ? '展板 #1 (主)' : `展板 #${ci + 1}`)}</span>
                       <button type="button" data-cup="${ci}">↑</button>
                       <button type="button" data-cdn="${ci}">↓</button>
                       <button type="button" data-cdel="${ci}">删</button>
                     </div>
-                  </div>`).join('') : '<div class="adm-hint">未上传墙面封面（墙面显示占位海报；支持一次选择 2~3 张连板展板）</div>'}
+                  </div>`).join('') : `<div class="adm-hint">${(curW.isVideo || curW.video)
+                    ? '未上传左侧海报（3D 公交站左侧将显示默认复古蓝白「作品集站」站牌）'
+                    : '未上传墙面封面（墙面显示占位海报；支持一次选择 2~3 张连板展板）'}</div>`}
               </div>
             </div>
             <div class="adm-sec">
@@ -192,8 +224,62 @@ export class AdminPanel {
         </div>
       </div>`;
 
+    const moveWork = async (yi, fromWi, toWi) => {
+      const list = worksData.years[yi]?.works;
+      if (!list || fromWi === toWi || toWi < 0 || toWi >= list.length) return;
+      const [moved] = list.splice(fromWi, 1);
+      list.splice(toWi, 0, moved);
+      if (this.selWork && this.selWork.yi === yi) {
+        if (this.selWork.wi === fromWi) this.selWork.wi = toWi;
+        else if (fromWi < this.selWork.wi && toWi >= this.selWork.wi) this.selWork.wi--;
+        else if (fromWi > this.selWork.wi && toWi <= this.selWork.wi) this.selWork.wi++;
+      }
+      await this.onSave({ rebuildStage: true });
+      this.render();
+      this.toast('作品展示顺序已更新并同步到 3D 墙面');
+    };
+
+    let dragInfo = null;
     body.querySelectorAll('.adm-witem').forEach((el) => {
-      el.onclick = () => { this.selWork = { yi: +el.dataset.yi, wi: +el.dataset.wi }; this.render(); };
+      const yi = +el.dataset.yi, wi = +el.dataset.wi;
+      el.onclick = () => { this.selWork = { yi, wi }; this.render(); };
+      el.addEventListener('dragstart', (e) => {
+        dragInfo = { yi, wi };
+        el.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'move';
+      });
+      el.addEventListener('dragend', () => {
+        el.classList.remove('dragging');
+        body.querySelectorAll('.adm-witem.drag-over').forEach((x) => x.classList.remove('drag-over'));
+        dragInfo = null;
+      });
+      el.addEventListener('dragover', (e) => {
+        if (!dragInfo || dragInfo.yi !== yi || dragInfo.wi === wi) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        el.classList.add('drag-over');
+      });
+      el.addEventListener('dragleave', () => el.classList.remove('drag-over'));
+      el.addEventListener('drop', (e) => {
+        e.preventDefault();
+        el.classList.remove('drag-over');
+        if (!dragInfo || dragInfo.yi !== yi || dragInfo.wi === wi) return;
+        moveWork(yi, dragInfo.wi, wi);
+      });
+    });
+    body.querySelectorAll('[data-wup]').forEach((b) => {
+      b.onclick = (e) => {
+        e.stopPropagation();
+        const [yi, wi] = b.dataset.wup.split(':').map(Number);
+        moveWork(yi, wi, wi - 1);
+      };
+    });
+    body.querySelectorAll('[data-wdn]').forEach((b) => {
+      b.onclick = (e) => {
+        e.stopPropagation();
+        const [yi, wi] = b.dataset.wdn.split(':').map(Number);
+        moveWork(yi, wi, wi + 1);
+      };
     });
     body.querySelectorAll('[data-add]').forEach((btn) => {
       btn.onclick = async () => {
@@ -207,11 +293,53 @@ export class AdminPanel {
     });
 
     if (!curW) return;
+    body.querySelector('#wIsVideo').onchange = async (e) => {
+      curW.isVideo = e.target.checked;
+      if (!curW.isVideo) delete curW.video;
+      await this.onSave({ rebuildStage: true });
+      this.render();
+      this.toast(curW.isVideo ? '已切换为公交站视频作品（3D 墙面已生成公交站）' : '已切回普通海报作品');
+    };
+    const vidUp = body.querySelector('#wVideoUp');
+    if (vidUp) {
+      vidUp.onchange = async (e) => {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        const sizeMB = f.size / (1024 * 1024);
+        if (sizeMB > 22 && !confirm(`该视频大小为 ${sizeMB.toFixed(1)} MB（超过 Cloudflare 25MB 单文件上限且导出 JSON 较大），确定仍要本地上传吗？`)) return;
+        this.toast('正在读取视频，请稍候…');
+        const dataUrl = await readFileAsDataURL(f);
+        curW.isVideo = true;
+        curW.video = dataUrl;
+        await this.onSave({ rebuildStage: true });
+        this.render();
+        this.toast(`视频已上传（${sizeMB.toFixed(1)} MB）并同步到公交站大屏`);
+      };
+    }
+    const vidDel = body.querySelector('#wVideoDel');
+    if (vidDel) {
+      vidDel.onclick = async () => {
+        delete curW.video;
+        await this.onSave({ rebuildStage: true });
+        this.render();
+        this.toast('已移除视频');
+      };
+    }
     body.querySelector('#wSave').onclick = async () => {
       curW.title = body.querySelector('#wTitle').value.trim() || '未命名作品';
       curW.category = body.querySelector('#wCat').value.trim();
       curW.desc = body.querySelector('#wDesc').value.trim();
       curW.starred = body.querySelector('#wStar').checked;
+      curW.isVideo = body.querySelector('#wIsVideo').checked;
+      const vUrlEl = body.querySelector('#wVideoUrl');
+      if (vUrlEl) {
+        const vUrl = vUrlEl.value.trim();
+        if (vUrl) curW.video = vUrl;
+      }
+      const bTagsEl = body.querySelector('#wBusTags');
+      if (bTagsEl) {
+        curW.busTags = bTagsEl.value.trim();
+      }
       await this.onSave({ rebuildStage: true });
       this.render();
       this.toast('作品已保存并同步到 3D 墙面');
@@ -231,16 +359,18 @@ export class AdminPanel {
     body.querySelector('#wCoverUp').onchange = async (e) => {
       const files = [...e.target.files];
       if (!files.length) return;
-      const arr = getWorkPosters(curW).slice();
+      const isVid = !!(curW.isVideo || curW.video);
+      const arr = isVid ? [] : getWorkPosters(curW).slice();
       for (const f of files) {
         // 3D 墙面封面图轻压至 2048px (92% 质量)，清晰且不爆显存
         const res = await compressImageFile(f, 2048, 0.92);
         arr.push(res.dataUrl);
+        if (isVid) break;
       }
       syncPosters(arr);
       await this.onSave({ rebuildStage: true });
       this.render();
-      this.toast(files.length > 1 ? `已添加 ${files.length} 张连板封面并按序上墙` : '墙面封面图已添加并同步上墙');
+      this.toast(isVid ? '公交站左侧海报已更新并同步上墙' : (files.length > 1 ? `已添加 ${files.length} 张连板封面并按序上墙` : '墙面封面图已添加并同步上墙'));
     };
     body.querySelectorAll('[data-cup]').forEach((b) => b.onclick = async () => {
       const i = +b.dataset.cup; if (i <= 0) return;
@@ -336,8 +466,9 @@ export class AdminPanel {
       </div>
       <div class="adm-grid">
         ${list.length ? list.map((it, i) => `
-          <div class="adm-thumb adm-hthumb" data-hi="${i}">
-            <img src="${getHonorCardImage(it, i)}" alt="" />
+          <div class="adm-thumb adm-hthumb" data-hi="${i}" draggable="true">
+            <span class="adm-hidx">#${String(i + 1).padStart(2, '0')}</span>
+            <img src="${getHonorCardImage(it, i)}" alt="" draggable="false" />
             <div class="adm-hfields">
               <input class="ht" value="${esc(it.title || '')}" placeholder="奖项名称" />
               <div class="adm-hrow">
@@ -346,6 +477,10 @@ export class AdminPanel {
               </div>
             </div>
             <div class="adm-thumb-bar">
+              <div class="adm-hord">
+                <button type="button" data-hprev="${i}" title="前移" ${i === 0 ? 'disabled' : ''}>←</button>
+                <button type="button" data-hnext="${i}" title="后移" ${i === list.length - 1 ? 'disabled' : ''}>→</button>
+              </div>
               <label class="adm-mini">换图<input type="file" data-hrep="${i}" accept="image/*" hidden /></label>
               <button type="button" data-hdel="${i}">删除</button>
             </div>
@@ -392,8 +527,65 @@ export class AdminPanel {
       };
     });
 
+    const syncHonorTextInputs = () => {
+      body.querySelectorAll('.adm-hthumb').forEach((card) => {
+        const i = +card.dataset.hi;
+        if (!list[i]) return;
+        list[i].title = card.querySelector('.ht').value.trim() || '荣誉证书';
+        list[i].level = card.querySelector('.hl').value.trim();
+        list[i].year = card.querySelector('.hy').value.trim();
+      });
+    };
+
+    const moveHonor = async (fromIdx, toIdx) => {
+      if (fromIdx === toIdx || toIdx < 0 || toIdx >= list.length) return;
+      syncHonorTextInputs();
+      const [moved] = list.splice(fromIdx, 1);
+      list.splice(toIdx, 0, moved);
+      await this.onSave({ rebuildStage: false });
+      this.render();
+      this.toast('荣誉顺序已调整');
+    };
+
+    let dragHi = -1;
+    body.querySelectorAll('.adm-hthumb').forEach((card) => {
+      const idx = +card.dataset.hi;
+      card.addEventListener('dragstart', (e) => {
+        if (e.target.closest('input, button, label')) { e.preventDefault(); return; }
+        dragHi = idx;
+        card.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'move';
+      });
+      card.addEventListener('dragend', () => {
+        card.classList.remove('dragging');
+        body.querySelectorAll('.adm-hthumb.drag-over').forEach((x) => x.classList.remove('drag-over'));
+        dragHi = -1;
+      });
+      card.addEventListener('dragover', (e) => {
+        if (dragHi < 0 || dragHi === idx) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        card.classList.add('drag-over');
+      });
+      card.addEventListener('dragleave', () => card.classList.remove('drag-over'));
+      card.addEventListener('drop', (e) => {
+        e.preventDefault();
+        card.classList.remove('drag-over');
+        if (dragHi < 0 || dragHi === idx) return;
+        moveHonor(dragHi, idx);
+      });
+    });
+
+    body.querySelectorAll('[data-hprev]').forEach((b) => {
+      b.onclick = () => moveHonor(+b.dataset.hprev, +b.dataset.hprev - 1);
+    });
+    body.querySelectorAll('[data-hnext]').forEach((b) => {
+      b.onclick = () => moveHonor(+b.dataset.hnext, +b.dataset.hnext + 1);
+    });
+
     body.querySelectorAll('[data-hdel]').forEach((b) => {
       b.onclick = async () => {
+        syncHonorTextInputs();
         list.splice(+b.dataset.hdel, 1);
         await this.onSave({ rebuildStage: false });
         this.render();
@@ -403,13 +595,7 @@ export class AdminPanel {
     const saveBtn = body.querySelector('#honSave');
     if (saveBtn) {
       saveBtn.onclick = async () => {
-        body.querySelectorAll('.adm-hthumb').forEach((card) => {
-          const i = +card.dataset.hi;
-          if (!list[i]) return;
-          list[i].title = card.querySelector('.ht').value.trim() || '荣誉证书';
-          list[i].level = card.querySelector('.hl').value.trim();
-          list[i].year = card.querySelector('.hy').value.trim();
-        });
+        syncHonorTextInputs();
         await this.onSave({ rebuildStage: false });
         this.render();
         this.toast('荣誉档案文字修改已保存');

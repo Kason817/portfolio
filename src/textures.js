@@ -932,3 +932,88 @@ export function loadPBRTextures(key, manager, aniso = 8) {
   ]);
   return { map, normalMap, roughnessMap, ready };
 }
+
+/** 贴墙公交站同风格单块箭头路牌贴图（纯文字无图案，宽度与字号按字数自适应） */
+export function makeBusStopArrowTexture(text, { isYear = false, variant = 0 } = {}) {
+  const str = String(text || '').trim() || '视频作品';
+  // 计算视觉字符宽度（中文按 1.0，英文/数字按 0.6）
+  let units = 0;
+  for (const ch of str) units += ch.charCodeAt(0) > 255 ? 1.0 : 0.6;
+  const h = 168;
+  const tip = Math.round(h * 0.42);
+  const w = Math.round(Math.min(780, Math.max(460, units * 82 + tip + 120)));
+  const fontSize = units > 6 ? 54 : (isYear ? 78 : 64);
+
+  const bg = isYear ? '#1b3556' : (variant % 2 === 0 ? '#222830' : '#28313c');
+  const fg = isYear ? '#f4f7fb' : '#eef2f7';
+  const border = isYear ? 'rgba(235,242,250,0.82)' : 'rgba(220,230,242,0.62)';
+
+  const c = cv(w, h), ctx = c.getContext('2d');
+  const traceArrow = (inset = 0) => {
+    const l = inset, t = inset, b = h - inset, r = w - tip - inset * 0.6, rx = w - inset * 1.1;
+    ctx.beginPath();
+    ctx.moveTo(l, t);
+    ctx.lineTo(r, t);
+    ctx.lineTo(rx, h / 2);
+    ctx.lineTo(r, b);
+    ctx.lineTo(l, b);
+    ctx.closePath();
+  };
+
+  traceArrow(0);
+  ctx.fillStyle = bg;
+  ctx.fill();
+
+  traceArrow(10);
+  ctx.strokeStyle = border;
+  ctx.lineWidth = 4;
+  ctx.stroke();
+
+  ctx.fillStyle = fg;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = isYear
+    ? `700 ${fontSize}px "JetBrains Mono", "Alibaba PuHuiTi 3.0", monospace`
+    : `700 ${fontSize}px "Alibaba PuHuiTi 3.0", "Microsoft YaHei", sans-serif`;
+  ctx.fillText(str, (w - tip) * 0.52, h * 0.52, w - tip - 46);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return { tex, aspect: w / h };
+}
+
+/** 人行道公交候车区地面标线（带自然石板磨损感，克制不抢戏） */
+export function makeBusStopGroundMarkingTexture() {
+  const c = cv(1024, 256), ctx = c.getContext('2d');
+  const r = rng(4041);
+  ctx.clearRect(0, 0, 1024, 256);
+
+  // 柔和暗黄/旧白虚线候车框
+  ctx.strokeStyle = 'rgba(218, 192, 128, 0.56)';
+  ctx.lineWidth = 8;
+  ctx.setLineDash([34, 20]);
+  ctx.strokeRect(24, 26, 976, 204);
+  ctx.setLineDash([]);
+
+  // 居中喷漆字样
+  ctx.fillStyle = 'rgba(222, 202, 152, 0.46)';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '700 44px "JetBrains Mono", "Alibaba PuHuiTi 3.0", sans-serif';
+  ctx.fillText('BUS STOP  ·  候 车 区', 512, 128);
+
+  // 模拟雨后人行道踩踏磨损斑点
+  ctx.globalCompositeOperation = 'destination-out';
+  for (let i = 0; i < 420; i++) {
+    ctx.fillStyle = `rgba(0,0,0,${0.12 + r() * 0.42})`;
+    ctx.beginPath();
+    ctx.arc(r() * 1024, r() * 256, 2 + r() * 11, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalCompositeOperation = 'source-over';
+
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}

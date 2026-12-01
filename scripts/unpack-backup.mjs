@@ -80,6 +80,14 @@ for (const y of (worksData?.years || [])) {
       w.poster = await saveImageWebP(w.poster, `works/${safeId}/cover_01.webp`, { maxDim: 1024, quality: 84 });
       count++;
     }
+    // 公交站视频作品（支持 MP4 / WebM 独立解包，保留原画质）
+    if (w.video?.startsWith('data:')) {
+      const mimeMatch = /^data:video\/([a-z0-9]+)/i.exec(w.video);
+      const ext = mimeMatch ? (mimeMatch[1] === 'quicktime' ? 'mov' : mimeMatch[1]) : 'mp4';
+      w.video = saveBinary(w.video, `works/${safeId}/video.${ext}`);
+      w.isVideo = true;
+      count++;
+    }
     // Behance 详情长图（保留高清文字，不压缩尺寸上限过大，质量 92）
     if (Array.isArray(w.pages) && w.pages.length) {
       for (let gi = 0; gi < w.pages.length; gi++) {

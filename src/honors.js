@@ -163,7 +163,17 @@ export function mountCompactFanDeck(root, profile) {
     return { dispose() {} };
   }
 
+  let lightboxOpen = false;
+  let lastManualTime = 0;
+  let autoTimer = 0;
+  const markManual = () => {
+    lastManualTime = performance.now();
+    autoTimer = 0;
+  };
+
   const openCertLightbox = (startIdx) => {
+    lightboxOpen = true;
+    markManual();
     let idx = startIdx;
     const full = document.createElement('div');
     full.className = 'rfull clue-zoom';
@@ -188,6 +198,8 @@ export function mountCompactFanDeck(root, profile) {
       window.removeEventListener('keydown', onKey, true);
       await full.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }).finished;
       full.remove();
+      lightboxOpen = false;
+      markManual();
     };
     const onKey = (ev) => {
       if (ev.key === 'Escape') { ev.stopPropagation(); close(); }
@@ -221,8 +233,9 @@ export function mountCompactFanDeck(root, profile) {
   const cards = [...root.querySelectorAll('.fan-card')];
   const infoEl = root.querySelector('#fanInfo');
 
-  let target = Math.min(3, Math.floor(list.length / 2));
-  let cur = target;
+  const N = list.length;
+  let target = 0;
+  let cur = 0;
   let vel = 0;
   let dragging = false;
   let lastX = 0;
@@ -232,7 +245,13 @@ export function mountCompactFanDeck(root, profile) {
   let disposed = false;
   let lastShownIdx = -1;
 
-  const clampTarget = (v) => Math.max(0, Math.min(list.length - 1, v));
+  const wrapIdx = (v) => ((Math.round(v) % N) + N) % N;
+  const circDelta = (i, pos) => {
+    if (N <= 1) return 0;
+    let d = ((i - pos) % N + N) % N;
+    if (d > N / 2) d -= N;
+    return d;
+  };
 
   const updateInfo = (idx) => {
     if (idx === lastShownIdx) return;
@@ -240,15 +259,14 @@ export function mountCompactFanDeck(root, profile) {
     const it = list[idx];
     infoEl.innerHTML = `
       <b>${esc(it.title)}</b>
-      <em>${String(idx + 1).padStart(2, '0')} / ${String(list.length).padStart(2, '0')} · ${esc(it.level || '')} · ${esc(it.year || '')}</em>`;
+      <em>${String(idx + 1).padStart(2, '0')} / ${String(N).padStart(2, '0')} · ${esc(it.level || '')} · ${esc(it.year || '')}</em>`;
   };
 
   const layout = () => {
-    const activeIdx = Math.round(cur);
-    updateInfo(Math.max(0, Math.min(list.length - 1, activeIdx)));
+    updateInfo(wrapIdx(cur));
 
     cards.forEach((card, i) => {
-      const d = i - cur;
+      const d = circDelta(i, cur);
       const ad = Math.abs(d);
       if (ad > 7.5) {
         card.style.opacity = '0';
@@ -258,7 +276,7 @@ export function mountCompactFanDeck(root, profile) {
       const sign = d < 0 ? -1 : d > 0 ? 1 : 0;
       const focus = Math.max(0, 1 - ad);
 
-      // 适配左栏宽度的精致 3D 扇形展开曲线
+      // 适配左栏宽度的精致 3D 扇形展开曲线（支持首尾无缝循环）
       const x = sign * (focus > 0 ? Math.pow(ad, 0.85) * 66 : 66 + (ad - 1) * 20);
       const rotY = -sign * Math.min(76, ad < 1 ? ad * 58 : 58 + (ad - 1) * 2.5);
       const z = -Math.min(200, ad * 20) + focus * 46;
@@ -273,20 +291,34 @@ export function mountCompactFanDeck(root, profile) {
     });
   };
 
+  const AUTO_INTERVAL = 2.6; // 自动轮转每张停留秒数
+  const IDLE_RESUME_MS = 5000; // 手动操作后 5 秒无交互恢复自动轮转
+
   const step = (now) => {
     if (disposed) return;
     const dt = Math.min(0.04, (now - (lastNow || now)) / 1000);
     lastNow = now;
     if (!dragging) {
       if (Math.abs(vel) > 0.04) {
-        target = clampTarget(target + vel * dt);
+        target += vel * dt;
         vel *= Math.exp(-5.5 * dt);
       } else {
         vel = 0;
         target = Math.round(target);
       }
+      // 默认自动同方向循环轮转；若刚手动交互，5 秒内暂停自动转，5 秒无交互后恢复
+      if (N > 1 && !lightboxOpen && !document.hidden) {
+        const idleOk = lastManualTime === 0 || (now - lastManualTime >= IDLE_RESUME_MS);
+        if (idleOk) {
+          autoTimer += dt;
+          if (autoTimer >= AUTO_INTERVAL) {
+            autoTimer = 0;
+            target = Math.round(target) + 1;
+          }
+        }
+      }
     }
-    cur += (target - cur) * Math.min(1, dt * 11);
+    cur += (target - cur) * Math.min(1, dt * 10);
     layout();
     rafId = requestAnimationFrame(step);
   };
@@ -294,22 +326,25 @@ export function mountCompactFanDeck(root, profile) {
   rafId = requestAnimationFrame(step);
 
   const onDown = (e) => {
+    markManual();
     dragging = true; moved = 0; lastX = e.clientX; vel = 0;
     vp.classList.add('dragging');
     vp.setPointerCapture(e.pointerId);
   };
   const onMove = (e) => {
     if (!dragging) return;
+    markManual();
     const dx = e.clientX - lastX;
     lastX = e.clientX;
     moved += Math.abs(dx);
     const delta = -dx / 56;
-    target = clampTarget(target + delta);
+    target += delta;
     vel = delta * 18;
   };
   const onUp = () => {
     if (!dragging) return;
     dragging = false;
+    markManual();
     vp.classList.remove('dragging');
   };
 
@@ -321,17 +356,19 @@ export function mountCompactFanDeck(root, profile) {
   cards.forEach((card, i) => {
     card.addEventListener('click', () => {
       if (moved > 8) return;
-      if (Math.abs(i - cur) < 0.4) {
+      markManual();
+      const d = circDelta(i, cur);
+      if (Math.abs(d) < 0.4) {
         openCertLightbox(i);
       } else {
         vel = 0;
-        target = i;
+        target = Math.round(cur + d);
       }
     });
   });
 
-  root.querySelector('#fanPrev').onclick = () => { vel = 0; target = clampTarget(Math.round(target) - 1); };
-  root.querySelector('#fanNext').onclick = () => { vel = 0; target = clampTarget(Math.round(target) + 1); };
+  root.querySelector('#fanPrev').onclick = () => { markManual(); vel = 0; target = Math.round(target) - 1; };
+  root.querySelector('#fanNext').onclick = () => { markManual(); vel = 0; target = Math.round(target) + 1; };
 
   return {
     dispose() {

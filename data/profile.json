@@ -46,144 +46,263 @@
   },
   "honors": [
     {
-      "id": "h-01",
-      "title": "国家奖学金",
+      "id": "h-07",
+      "title": "中国研究生“美丽中国”双创大赛 · 国家级二等奖",
       "level": "国家级",
-      "year": "2025",
+      "year": "2026",
       "src": "assets/honors/honor_01.webp"
     },
     {
-      "id": "h-02",
-      "title": "省级优秀毕业生",
-      "level": "省级",
-      "year": "2025",
+      "id": "h-08",
+      "title": "中国研究生“文化中国”双创大赛 · 国家级二等奖",
+      "level": "国家级",
+      "year": "2026",
       "src": "assets/honors/honor_02.webp"
     },
     {
-      "id": "h-03",
-      "title": "硕士研究生一等奖学金",
-      "level": "校级",
-      "year": "2025",
+      "id": "h-06",
+      "title": "米兰设计周高校设计展 · 国家级三等奖",
+      "level": "国家级",
+      "year": "2026",
       "src": "assets/honors/honor_03.webp"
     },
     {
       "id": "h-04",
-      "title": "全国大学生广告艺术大赛 · 国家一等奖",
+      "title": "第16届大广赛 UI赛道 · 国家级优秀奖",
       "level": "国家级",
       "year": "2024",
       "src": "assets/honors/honor_04.webp"
     },
     {
       "id": "h-05",
-      "title": "中国好创意暨全国数字艺术设计大赛 · 国赛二等奖",
+      "title": "第16届大广赛 IP赛道 · 国家级优秀奖",
       "level": "国家级",
       "year": "2024",
       "src": "assets/honors/honor_05.webp"
     },
     {
-      "id": "h-06",
-      "title": "米兰设计周高校设计展 · 国家级二等奖",
-      "level": "国家级",
-      "year": "2024",
-      "src": null
-    },
-    {
-      "id": "h-07",
-      "title": "未来设计师 NCDA 视觉传达 · 国家三等奖",
-      "level": "国家级",
-      "year": "2024",
-      "src": null
-    },
-    {
-      "id": "h-08",
-      "title": "中国大学生计算机设计大赛 · 国家级三等奖",
-      "level": "国家级",
-      "year": "2023",
-      "src": null
-    },
-    {
       "id": "h-09",
-      "title": "AIGC 创新设计挑战赛 · 最佳视觉表现奖",
+      "title": "2024东方设计奖 · 国家级二等奖",
       "level": "国家级",
       "year": "2025",
-      "src": null
-    },
-    {
-      "id": "h-10",
-      "title": "大学生创新创业训练计划 · 国家级立项优秀",
-      "level": "国家级",
-      "year": "2024",
-      "src": null
-    },
-    {
-      "id": "h-11",
-      "title": "省级工业与视觉设计大赛 · 一等奖",
-      "level": "省级",
-      "year": "2024",
-      "src": null
-    },
-    {
-      "id": "h-12",
-      "title": "省级数字媒体创意大赛 · 一等奖",
-      "level": "省级",
-      "year": "2024",
-      "src": null
-    },
-    {
-      "id": "h-13",
-      "title": "省级大学生艺术展演 · 平面设计一等奖",
-      "level": "省级",
-      "year": "2023",
-      "src": null
-    },
-    {
-      "id": "h-14",
-      "title": "省级互联网+创新创业大赛 · 银奖",
-      "level": "省级",
-      "year": "2024",
-      "src": null
-    },
-    {
-      "id": "h-15",
-      "title": "省级高校海报双年展 · 优秀作品奖",
-      "level": "省级",
-      "year": "2023",
-      "src": null
-    },
-    {
-      "id": "h-16",
-      "title": "省级青年视觉设计竞赛 · 二等奖",
-      "level": "省级",
-      "year": "2023",
-      "src": null
+      "src": "assets/honors/honor_06.webp"
     },
     {
       "id": "h-17",
-      "title": "省级交互与体验设计挑战赛 · 二等奖",
+      "title": "米兰设计周高校设计展 · 省级一等奖",
       "level": "省级",
-      "year": "2025",
-      "src": null
+      "year": "2026",
+      "src": "assets/honors/honor_07.webp"
+    },
+    {
+      "id": "h-10",
+      "title": "第12届NCDA未来设计师 · 省级一等奖",
+      "level": "省级",
+      "year": "2024",
+      "src": "assets/honors/honor_08.webp"
+    },
+    {
+      "id": "h-16",
+      "title": "米兰设计周高校设计展 · 省级一等奖",
+      "level": "省级",
+      "year": "2026",
+      "src": "assets/honors/honor_09.webp"
+    },
+    {
+      "id": "h-12",
+      "title": "2024数字媒体创意大赛 · 省级二等奖",
+      "level": "省级",
+      "year": "2024",
+      "src": "assets/honors/honor_10.webp"
+    },
+    {
+      "id": "h-14",
+      "title": "2024中国好创意 · 省级二等奖",
+      "level": "省级",
+      "year": "2024",
+      "src": "assets/honors/honor_11.webp"
+    },
+    {
+      "id": "h-15",
+      "title": "米兰设计周高校设计展 · 省级二等奖",
+      "level": "省级",
+      "year": "2024",
+      "src": "assets/honors/honor_12.webp"
     },
     {
       "id": "h-18",
-      "title": "本科优秀毕业设计（论文）荣誉证书",
-      "level": "校级",
-      "year": "2025",
-      "src": null
+      "title": "2026NCDA未来设计师 · 省级二等奖",
+      "level": "省级",
+      "year": "2026",
+      "src": "assets/honors/honor_13.webp"
     },
     {
       "id": "h-19",
-      "title": "三好学生标兵 · 荣誉称号",
-      "level": "校级",
+      "title": "2026中国好创意 · 省级三等奖",
+      "level": "省级",
+      "year": "2026",
+      "src": "assets/honors/honor_14.webp"
+    },
+    {
+      "id": "h-13",
+      "title": "2024数字媒体创意大赛 · 省级三等奖",
+      "level": "省级",
       "year": "2024",
-      "src": null
+      "src": "assets/honors/honor_15.webp"
+    },
+    {
+      "id": "h-mx4ofk1tzsz",
+      "title": "2024湖南省首届大学生网络文化节三等奖（湖南省教育厅）",
+      "level": "省级",
+      "year": "2024",
+      "src": "assets/honors/honor_16.webp"
+    },
+    {
+      "id": "h-11",
+      "title": "2024湖南省大学生工业设计竞赛 · 三等奖",
+      "level": "省级",
+      "year": "2024",
+      "src": "assets/honors/honor_17.webp"
+    },
+    {
+      "id": "h-01",
+      "title": "国家奖学金",
+      "level": "国家级",
+      "year": "2025",
+      "src": "assets/honors/honor_18.webp"
+    },
+    {
+      "id": "h-mx4ofk7iv0m",
+      "title": "国家励志奖学金",
+      "level": "国家级",
+      "year": "2024",
+      "src": "assets/honors/honor_19.webp"
+    },
+    {
+      "id": "h-03",
+      "title": "省级优秀毕业生",
+      "level": "省级",
+      "year": "2025",
+      "src": "assets/honors/honor_20.webp"
     },
     {
       "id": "h-20",
-      "title": "SIEMENS 研发部优秀实习设计师致谢函",
-      "level": "企业荣誉",
+      "title": "校级十佳优秀毕业生",
+      "level": "校级",
+      "year": "2025",
+      "src": "assets/honors/honor_21.webp"
+    },
+    {
+      "id": "h-mx4ofjeiuts",
+      "title": "2023-2024南华大学年度“十佳学习标兵”",
+      "level": "校级",
+      "year": "2024",
+      "src": "assets/honors/honor_22.webp"
+    },
+    {
+      "id": "h-mx4mmtjeixw",
+      "title": "2025届南华大学优秀毕业生",
+      "level": "校级",
+      "year": "2025",
+      "src": "assets/honors/honor_23.webp"
+    },
+    {
+      "id": "h-mx4mmtowmxo",
+      "title": "2025硕士一等奖学金&2026硕士二等奖学金",
+      "level": "校级",
       "year": "2026",
-      "src": null
+      "src": "assets/honors/honor_24.webp"
+    },
+    {
+      "id": "h-mx4ofisimjo",
+      "title": "2021-2022优秀学生",
+      "level": "校级",
+      "year": "2022",
+      "src": "assets/honors/honor_25.webp"
+    },
+    {
+      "id": "h-mx4ofixt0q7",
+      "title": "2021-2022优秀学生干部标兵",
+      "level": "校级",
+      "year": "2022",
+      "src": "assets/honors/honor_26.webp"
+    },
+    {
+      "id": "h-mx4ofj2uckp",
+      "title": "2022-2023优秀学生干部",
+      "level": "校级",
+      "year": "2023",
+      "src": "assets/honors/honor_27.webp"
+    },
+    {
+      "id": "h-mx4ofj7zd0m",
+      "title": "2022-2023优秀学生会干部",
+      "level": "校级",
+      "year": "2023",
+      "src": "assets/honors/honor_28.webp"
+    },
+    {
+      "id": "h-mx4ofjjv857",
+      "title": "2023-2024优秀学生标兵",
+      "level": "校级",
+      "year": "2024",
+      "src": "assets/honors/honor_29.webp"
+    },
+    {
+      "id": "h-mx4ofjq3mqq",
+      "title": "第十届中国国际大学生创新大赛二等奖",
+      "level": "校级",
+      "year": "2024",
+      "src": "assets/honors/honor_30.webp"
+    },
+    {
+      "id": "h-mx4ofkcj1cb",
+      "title": "2023-2024优秀学生",
+      "level": "校级",
+      "year": "2024",
+      "src": "assets/honors/honor_31.webp"
+    },
+    {
+      "id": "h-mx4ofkhl5nj",
+      "title": "2021-2022优秀学生干部",
+      "level": "校级",
+      "year": "2022",
+      "src": "assets/honors/honor_32.webp"
+    },
+    {
+      "id": "h-mx4ofkmslst",
+      "title": "2022-2023一等奖学金",
+      "level": "校级",
+      "year": "2023",
+      "src": "assets/honors/honor_33.webp"
+    },
+    {
+      "id": "h-mx4ofkrwy8u",
+      "title": "2022-2023优秀共青团干部",
+      "level": "校级",
+      "year": "2023",
+      "src": "assets/honors/honor_34.webp"
+    },
+    {
+      "id": "h-mx4ofkxa04i",
+      "title": "2022-2023优秀学生",
+      "level": "校级",
+      "year": "2023",
+      "src": "assets/honors/honor_35.webp"
+    },
+    {
+      "id": "h-mx4ofl2loy6",
+      "title": "2023-2024一等奖学金",
+      "level": "校级",
+      "year": "2023",
+      "src": "assets/honors/honor_36.webp"
+    },
+    {
+      "id": "h-mx4ofleag7d",
+      "title": "2021-2022一等奖学金",
+      "level": "校级",
+      "year": "2021",
+      "src": "assets/honors/honor_37.webp"
     }
   ]
 }

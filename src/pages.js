@@ -111,11 +111,12 @@ function renderWork(root, ctx) {
         </header>
         <ul class="work-list">${g.items.map((w, localIdx) => {
           const idx = flatIdx++;
+          const isVid = !!(w.isVideo || w.video);
           return `
             <li data-i="${idx}" data-cat="${w.category || ''}">
               <span class="n">${String(localIdx + 1).padStart(2, '0')}</span>
-              <span class="t">${w.starred ? '<b class="star">★</b> ' : ''}${w.title}</span>
-              <span class="c">${w.category || ''}${(w.pages && w.pages.length) ? ` · ${w.pages.length}P` : ''}</span>
+              <span class="t">${w.starred ? '<b class="star">★</b> ' : ''}${w.title}${isVid ? '<em class="vid-tag">视频</em>' : ''}</span>
+              <span class="c">${w.category || ''}${isVid ? ' · VIDEO' : ''}${(w.pages && w.pages.length) ? ` · ${w.pages.length}P` : ''}</span>
               <span class="y">${g.year}</span>
             </li>`;
         }).join('')}</ul>
@@ -210,6 +211,45 @@ function renderAbout(root, ctx) {
 }
 
 // ---------------- 简历 RESUME ----------------
+/** 逐级 2x 高质量下采样：防止超高 DPI 简历图在 3D 晃动小挂牌中被浏览器双线性采样吞掉细笔画 */
+function buildCrispBadgeThumb(src, targetW = 1100) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      if (!img.naturalWidth || img.naturalWidth <= targetW * 1.35) {
+        resolve(src);
+        return;
+      }
+      let cur = img, cw = img.naturalWidth, ch = img.naturalHeight;
+      while (cw * 0.5 > targetW) {
+        const nw = Math.round(cw * 0.5), nh = Math.round(ch * 0.5);
+        const c = document.createElement('canvas');
+        c.width = nw; c.height = nh;
+        const g = c.getContext('2d');
+        g.imageSmoothingEnabled = true;
+        g.imageSmoothingQuality = 'high';
+        g.drawImage(cur, 0, 0, nw, nh);
+        cur = c; cw = nw; ch = nh;
+      }
+      const fw = targetW, fh = Math.round(ch * (targetW / cw));
+      const out = document.createElement('canvas');
+      out.width = fw; out.height = fh;
+      const og = out.getContext('2d');
+      og.imageSmoothingEnabled = true;
+      og.imageSmoothingQuality = 'high';
+      og.drawImage(cur, 0, 0, fw, fh);
+      try {
+        resolve(out.toDataURL('image/png'));
+      } catch {
+        resolve(src);
+      }
+    };
+    img.onerror = () => resolve(src);
+    img.src = src;
+  });
+}
+
 function renderResume(root, ctx) {
   const p = ctx.profile;
   root.innerHTML = `
@@ -248,14 +288,27 @@ function renderResume(root, ctx) {
 
   const lan = root.querySelector('#lanyard');
   const card = root.querySelector('#rcard');
+  const rImg = root.querySelector('.resume-img');
+  if (rImg && p.resume?.image) {
+    rImg.dataset.hdSrc = p.resume.image;
+    buildCrispBadgeThumb(p.resume.image, 1100).then((crisp) => {
+      if (rImg.isConnected && crisp && crisp !== rImg.src) rImg.src = crisp;
+    });
+  }
   lan.animate([{ transform: 'translateY(-110%) rotate(-12deg)' }, { transform: 'translateY(0%) rotate(4deg)' }], { duration: 720, easing: 'cubic-bezier(.22,1,.36,1)' });
 
   let ang = 6, vel = -24, dragging = false, moved = 0, last = 0, tiltX = 0;
   const step = (now) => {
     const dt = Math.min(0.033, (now - (last || now)) / 1000); last = now;
     if (!dragging) { vel += (-22 * ang - 1.65 * vel) * dt; ang += vel * dt; tiltX += (0 - tiltX) * Math.min(1, dt * 6); }
-    lan.style.transform = `rotate(${ang.toFixed(3)}deg)`;
-    card.style.transform = `translateX(-50%) perspective(1100px) rotateY(${(vel * 0.42).toFixed(2)}deg) rotateX(${tiltX.toFixed(2)}deg)`;
+    const settled = !dragging && Math.abs(ang) < 0.03 && Math.abs(vel) < 0.03 && Math.abs(tiltX) < 0.03;
+    if (settled) {
+      lan.style.transform = 'none';
+      card.style.transform = 'translateX(-50%)';
+    } else {
+      lan.style.transform = `rotate(${ang.toFixed(3)}deg)`;
+      card.style.transform = `translateX(-50%) perspective(1100px) rotateY(${(vel * 0.42).toFixed(2)}deg) rotateX(${tiltX.toFixed(2)}deg)`;
+    }
     raf = requestAnimationFrame(step);
   };
   raf = requestAnimationFrame(step);
@@ -279,13 +332,15 @@ function zoomResume(card) {
   full.className = 'rfull';
   const clone = card.cloneNode(true);
   clone.removeAttribute('id'); clone.classList.add('zoomed');
+  const cloneImg = clone.querySelector('.resume-img');
+  if (cloneImg?.dataset.hdSrc) cloneImg.src = cloneImg.dataset.hdSrc;
   full.appendChild(clone); document.body.appendChild(full);
   const H = Math.min(innerHeight * 0.9, innerWidth * 0.9 * 1.414), W = H / 1.414;
   Object.assign(clone.style, { position: 'fixed', transform: 'none', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
   full.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 280, fill: 'forwards' });
   clone.animate([
     { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', transform: 'perspective(1200px) rotateY(-12deg) scale(0.98)' },
-    { left: (innerWidth - W) / 2 + 'px', top: (innerHeight - H) / 2 + 'px', width: W + 'px', height: H + 'px', transform: 'perspective(1200px) rotateY(0deg) scale(1)' },
+    { left: (innerWidth - W) / 2 + 'px', top: (innerHeight - H) / 2 + 'px', width: W + 'px', height: H + 'px', transform: 'none' },
   ], { duration: 560, easing: EASE, fill: 'forwards' });
   const close = async () => { window.removeEventListener('keydown', onKey, true); await full.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, fill: 'forwards' }).finished; full.remove(); };
   const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
@@ -568,17 +623,32 @@ export function openViewer(item, list = []) {
   v.setAttribute('aria-hidden', 'false');
 }
 
+function stopViewerVideos() {
+  document.querySelectorAll('#vStream video').forEach((v) => {
+    try { v.pause(); } catch {}
+  });
+}
+
 function showViewer() {
+  stopViewerVideos();
   const it = vList[vIndex];
-  const pages = (it.pages && it.pages.length)
+  const isVid = !!(it.isVideo || it.video);
+  const hasPages = !!(it.pages && it.pages.length);
+  const hasPosters = !!(it.posters && it.posters.length);
+  const pages = hasPages
     ? it.pages
-    : ((it.posters && it.posters.length) ? it.posters : [itemSrc(it)]);
-  $('#vYear').textContent = `${it.year || ''} ${it.category ? '/ ' + it.category : ''} ${it.starred ? '· ★ 代表作' : ''}`;
+    : (it.video ? (hasPosters ? it.posters : []) : (hasPosters ? it.posters : [itemSrc(it)]));
+  $('#vYear').textContent = `${it.year || ''} ${it.category ? '/ ' + it.category : ''}${isVid ? ' · 视频' : ''} ${it.starred ? '· ★ 代表作' : ''}`;
   $('#vTitle').textContent = it.title || '';
   $('#vDesc').textContent = it.desc || '';
-  // 纯净展示，点击任意展板可进入 1:1 高清缩放拖拽查看器
+  // 顶部 16:9 高清有声视频播放器（如有视频）+ 下方 Behance 连续图文/分镜长图集
   const stream = $('#vStream');
-  stream.innerHTML = pages.map((src, i) => `<figure class="be-sheet" title="点击放大查看高清细节"><img src="${src}" alt="${it.title || ''} - ${i + 1}" loading="lazy" /></figure>`).join('');
+  const videoBlock = it.video ? `
+    <figure class="be-video-wrap">
+      <video class="be-video" src="${it.video}" ${it.src || it.poster ? `poster="${it.src || it.poster}"` : ''} controls autoplay playsinline preload="metadata"></video>
+    </figure>` : '';
+  const sheetsHtml = pages.map((src, i) => `<figure class="be-sheet" title="点击放大查看高清细节"><img src="${src}" alt="${it.title || ''} - ${i + 1}" loading="lazy" /></figure>`).join('');
+  stream.innerHTML = videoBlock + sheetsHtml;
   stream.querySelectorAll('.be-sheet img').forEach((imgEl) => {
     imgEl.addEventListener('click', () => openHDZoom(imgEl.src));
   });
@@ -672,6 +742,6 @@ function openHDZoom(src) {
 }
 
 export function viewerStep(d) { if (vList.length < 2) return; vIndex = mod(vIndex + d, vList.length); showViewer(); }
-export function closeViewer() { $('#viewer').classList.remove('open'); $('#viewer').setAttribute('aria-hidden', 'true'); }
+export function closeViewer() { stopViewerVideos(); $('#viewer').classList.remove('open'); $('#viewer').setAttribute('aria-hidden', 'true'); }
 export function isViewerOpen() { return $('#viewer').classList.contains('open'); }
 const mod = (a, n) => ((a % n) + n) % n;

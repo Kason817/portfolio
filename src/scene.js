@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { CONFIG, THEMES } from './config.js';
 import { loadCharacterModel, Walker } from './character.js';
 import { StreetLifeManager } from './props.js';
@@ -9,6 +11,7 @@ import {
   makePosterTexture, makePaperNormal, makePosterMaterialMaps, makeSoftShadowTexture,
   makeGlowTexture, makeIvyTextures, makeNightStreetEnv,
   makeGlassBlockTexture, makeConcreteFormworkOverlay, makeCampusBayOverlay, makeRibbedTransomTexture,
+  makeBusStopArrowTexture, makeBusStopGroundMarkingTexture,
 } from './textures.js';
 
 const mod = (a, n) => ((a % n) + n) % n;
@@ -38,6 +41,10 @@ export class Stage {
     this.activeIndex = -1;
     this.segs = [];
     this.lampPosts = [];
+    this.busVideos = [];
+    this.busStopGltf = null;
+    this._busStopLoader = new GLTFLoader();
+    this._busStopLoader.setMeshoptDecoder(MeshoptDecoder);
     this.pointer = new THREE.Vector2(9, 9);
     this.parallax = new THREE.Vector2();
     this.hovered = null;
@@ -379,24 +386,39 @@ export class Stage {
 
     // --- 第 1~3 段：2024 / 2025 / 2026 年份墙 ---
     const defaultShapes = ['portrait', 'portrait', 'landscape', 'portrait'];
+    let hasBusStop = false;
     for (let yi = 0; yi < this.data.years.length; yi++) {
       const y = this.data.years[yi];
       const items = [];
       for (const w of y.works) {
         const wallImgs = (Array.isArray(w.posters) && w.posters.length) ? w.posters : [w.poster || null];
-        const midPanel = Math.floor((wallImgs.length - 1) / 2);
-        wallImgs.forEach((pSrc, pi) => {
+        const isVideoWork = !!(w.isVideo || w.video);
+        if (isVideoWork) {
+          hasBusStop = true;
           items.push({
             id: w.id, title: w.title, year: y.year, category: w.category, desc: w.desc,
-            src: pSrc, posters: wallImgs.filter(Boolean), pages: w.pages || [],
-            // 多连板作品若设为星标，仅在中间展板触发一次停步思考，不重复触发
-            starred: !!w.starred && pi === midPanel,
+            src: wallImgs[0] || null, posters: wallImgs.filter(Boolean), pages: w.pages || [],
+            isVideo: true, isBusStop: true, video: w.video || null, busTags: w.busTags || '',
+            starred: !!w.starred,
             groupId: w.id || `${y.year}-${seedCounter}`,
-            panelIdx: pi,
-            panelCount: wallImgs.length,
+            panelIdx: 0, panelCount: 1,
             seed: seedCounter++, featured: true,
           });
-        });
+        } else {
+          const midPanel = Math.floor((wallImgs.length - 1) / 2);
+          wallImgs.forEach((pSrc, pi) => {
+            items.push({
+              id: w.id, title: w.title, year: y.year, category: w.category, desc: w.desc,
+              src: pSrc, posters: wallImgs.filter(Boolean), pages: w.pages || [],
+              // 多连板作品若设为星标，仅在中间展板触发一次停步思考，不重复触发
+              starred: !!w.starred && pi === midPanel,
+              groupId: w.id || `${y.year}-${seedCounter}`,
+              panelIdx: pi,
+              panelCount: wallImgs.length,
+              seed: seedCounter++, featured: true,
+            });
+          });
+        }
       }
       for (const e of (y.extras || [])) {
         items.push({
@@ -414,6 +436,12 @@ export class Stage {
         });
       }
       await Promise.all(items.map(async (it, k) => {
+        if (it.isBusStop) {
+          // 公交站视频作品：上传了左侧海报才加载图片，未上传则保留模型内置复古站牌
+          it.tex = it.src ? await this.loadImage(it.src) : null;
+          it.aspect = 4.64 / 3.05;
+          return;
+        }
         const shape = it.src ? 'custom' : defaultShapes[(yi + k) % defaultShapes.length];
         it.shape = shape;
         let tex = it.src ? await this.loadImage(it.src) : null;
@@ -429,11 +457,36 @@ export class Stage {
         items,
       });
     }
+    if (hasBusStop) await this.loadBusStopModel();
     return out;
+  }
+
+  async loadBusStopModel() {
+    if (this.busStopGltf) return this.busStopGltf;
+    try {
+      this.busStopGltf = await this._busStopLoader.loadAsync('assets/models/bus_stop.glb');
+    } catch (e) {
+      console.warn('[scene] bus_stop.glb load failed', e);
+      this.busStopGltf = null;
+    }
+    return this.busStopGltf;
+  }
+
+  disposeBusVideos() {
+    for (const bv of this.busVideos) {
+      try {
+        bv.vid.pause();
+        bv.vid.removeAttribute('src');
+        bv.vid.load();
+      } catch {}
+      bv.vTex?.dispose();
+    }
+    this.busVideos = [];
   }
 
   async buildSegments() {
     const segDefs = await this.prepareSegmentsData();
+    this.disposeBusVideos();
     for (const s of this.segs) { this.scene.remove(s.group); s.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
     for (const lp of this.lampPosts) this.scene.remove(lp.group);
     this.segs = []; this.lampPosts = []; this.posterMeshes = []; this.propCats = [];
@@ -492,9 +545,18 @@ export class Stage {
         }
         L = u + 1.3;
       } else {
-        // 年份展示墙：自适应 A3 竖版与宽连板比例，支持同一作品 2~3 张多连板紧挨成组排布！
+        // 年份展示墙：自适应 A3 竖版与宽连板比例，支持同一作品 2~3 张多连板紧挨成组排布，以及贴墙公交站视频作品！
         let u = 2.0;
         items.forEach((it, k) => {
+          if (it.isBusStop) {
+            if (k > 0) u += 0.4;
+            const w = 5.25;
+            const h = 3.05;
+            it.w = w; it.h = h;
+            it.u = u + w / 2;
+            u += w + 1.25;
+            return;
+          }
           const asp = it.aspect || 0.707;
           const isMulti = (it.panelCount || 1) > 1;
           let h, w;
@@ -557,8 +619,17 @@ export class Stage {
 
       group.add(this.buildSkylineForSegment(L, si));
 
-      // 挂海报（传入当前墙体类型，呈现差异化砖缝透印/混凝土浆糊/校园折痕质感）
+      // 挂海报 & 贴墙公交站视频展位
+      const segObj = { P, L, items, group, theme, index: si, label: def.label, headline: def.headline, isIntro: def.isIntro };
       items.forEach((it, k) => {
+        if (it.isBusStop) {
+          const bs = this.makeBusStop(it, segObj);
+          const pz = CONFIG.wallZ + 0.01;
+          bs.position.set(-it.u, 0, pz);
+          bs.userData.baseZ = pz;
+          group.add(bs);
+          return;
+        }
         const p = this.makePoster(it, k, theme.wall);
         const py = it.customY ?? (CONFIG.posterY + ((k % 3) - 1) * 0.04);
         const pz = CONFIG.wallZ + 0.022 + (it.customZOff || 0);
@@ -577,16 +648,30 @@ export class Stage {
       }
 
       this.scene.add(group);
-      this.segs.push({ P, L, items, group, theme, index: si, label: def.label, headline: def.headline, isIntro: def.isIntro });
+      this.segs.push(segObj);
       P += L;
     });
     this.T = P;
+
+    // 收集所有公交站的世界坐标区间，让路灯自动避让公交站与右侧独立站牌（绝不穿顶棚）
+    const busZones = [];
+    for (const s of this.segs) {
+      for (const it of s.items) {
+        if (it.isBusStop) busZones.push({ min: s.P + it.u - 3.05, max: s.P + it.u + 3.15, mid: s.P + it.u });
+      }
+    }
 
     // 固定在世界里的路灯
     const count = Math.max(4, Math.round(this.T / CONFIG.lampSpacing));
     const step = this.T / count;
     for (let i = 0; i < count; i++) {
-      const u = i * step + 1.8;
+      let u = i * step + 1.8;
+      for (const bz of busZones) {
+        if (u > bz.min && u < bz.max) {
+          u = u >= bz.mid ? bz.max + 0.35 : bz.min - 0.35;
+        }
+      }
+      u = mod(u, this.T);
       const segIdx = this.segs.findIndex((s) => u >= s.P && u < s.P + s.L);
       const style = this.themes[Math.max(0, segIdx) % this.themes.length].lampStyle;
       const lp = this.makeLampPost(style);
@@ -960,6 +1045,309 @@ export class Stage {
     }
   }
 
+  /** 构建贴墙公交站视频展位（复用 D 款炭黑钢公交站 GLB，左侧支持自定义海报覆盖、右侧支持纯粹动态视频屏） */
+  makeBusStop(it, segObj) {
+    const g = new THREE.Group();
+    g.userData = { item: it, lift: 0, noLift: true };
+
+    if (this.busStopGltf?.scene) {
+      const model = this.busStopGltf.scene.clone(true);
+      model.traverse((o) => {
+        if (!o.isMesh) return;
+        o.castShadow = false;
+        o.receiveShadow = true;
+        if (o.material) {
+          const matName = o.material.name || '';
+          // 1. 左侧站牌/海报灯箱：未上传自定义图则保留内置复古蓝白站牌；上传了则完整替换
+          if (o.name === 'Stop_Sign_Print' || matName === 'Route_Sign_Blue_White_Print') {
+            if (it.tex) {
+              const pTex = it.tex.clone();
+              pTex.flipY = false; // glTF UV 原点在左上角
+              pTex.colorSpace = THREE.SRGBColorSpace;
+              pTex.anisotropy = this.maxAniso;
+              pTex.needsUpdate = true;
+              o.material = new THREE.MeshStandardMaterial({
+                map: pTex,
+                color: '#ffffff',
+                roughness: 0.62,
+                metalness: 0.02,
+                envMapIntensity: 0.45,
+              });
+            }
+          } else if (o.name === 'Video_Surface' || matName === 'VIDEO_REPLACE_THIS_MATERIAL') {
+            // 2. 右侧 16:9 视频广告屏：纯粹动态视频画面 + 柔和夜街灯箱自发光
+            if (it.video) {
+              const vid = document.createElement('video');
+              vid.src = it.video;
+              vid.muted = true;
+              vid.defaultMuted = true;
+              vid.loop = true;
+              vid.playsInline = true;
+              vid.setAttribute('playsinline', '');
+              vid.setAttribute('webkit-playsinline', '');
+              vid.crossOrigin = 'anonymous';
+              vid.preload = 'metadata';
+
+              const vTex = new THREE.VideoTexture(vid);
+              vTex.flipY = false; // glTF UV 原点在左上角
+              vTex.colorSpace = THREE.SRGBColorSpace;
+              vTex.minFilter = THREE.LinearFilter;
+              vTex.magFilter = THREE.LinearFilter;
+              vTex.generateMipmaps = false;
+
+              o.material = new THREE.MeshStandardMaterial({
+                map: vTex,
+                color: '#cfd4dc',
+                emissiveMap: vTex,
+                emissive: new THREE.Color('#ffffff'),
+                emissiveIntensity: 0.54,
+                roughness: 0.30,
+                metalness: 0.04,
+                envMapIntensity: 0.28,
+              });
+              this.busVideos.push({ vid, vTex, seg: segObj, u: it.u, playing: false });
+            } else {
+              // 暂未上传视频时保留模型默认深色灯箱屏，微调柔和背光
+              o.material = o.material.clone();
+              o.material.roughness = 0.35;
+              o.material.envMapIntensity = 0.5;
+            }
+          } else if (matName === 'Warm_White_Light_Diffuser') {
+            // 顶部双条形暖光灯带保持柔和自发光
+            o.material = o.material.clone();
+            o.material.emissive = new THREE.Color('#ffdfb0');
+            o.material.emissiveIntensity = 1.65;
+          } else {
+            o.material = o.material.clone();
+            o.material.envMapIntensity = 0.72;
+          }
+        }
+      });
+      g.add(model);
+    }
+
+    // 共享炭黑粉涂钢、不锈钢与深胡桃木材质（与 D 款公交站 100% 统一质感）
+    const steelMat = new THREE.MeshStandardMaterial({ color: '#262b31', roughness: 0.52, metalness: 0.68, envMapIntensity: 0.72 });
+    const clipMat = new THREE.MeshStandardMaterial({ color: '#8d949c', roughness: 0.38, metalness: 0.82, envMapIntensity: 0.8 });
+    const woodMat = new THREE.MeshStandardMaterial({ color: '#5c4332', roughness: 0.68, metalness: 0.04, envMapIntensity: 0.45 });
+
+    // 1) 右侧视频屏正下方：同风格炭黑钢 + 温润木条候车长凳（进深仅 0.42m，绝不挡路）
+    const bench = new THREE.Group();
+    bench.position.set(0.66, 0, 0.23);
+    const legXs = [-0.88, 0, 0.88];
+    for (const lx of legXs) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.42, 0.32), steelMat);
+      leg.position.set(lx, 0.21, 0);
+      leg.receiveShadow = true;
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.02, 0.36), steelMat);
+      foot.position.set(lx, 0.01, 0);
+      bench.add(leg, foot);
+    }
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(2.02, 0.045, 0.05), steelMat);
+    beam.position.set(0, 0.39, -0.06);
+    bench.add(beam);
+    // 4 条实木座板（带呼吸缝隙）
+    for (let si = 0; si < 4; si++) {
+      const slat = new THREE.Mesh(new THREE.BoxGeometry(2.08, 0.032, 0.072), woodMat);
+      slat.position.set(0, 0.44, -0.125 + si * 0.084);
+      slat.receiveShadow = true;
+      bench.add(slat);
+    }
+    // 后靠背细钢横梁（贴墙侧，不占前景纵深）
+    const backRail = new THREE.Mesh(new THREE.BoxGeometry(2.04, 0.04, 0.028), steelMat);
+    backRail.position.set(0, 0.68, -0.16);
+    bench.add(backRail);
+    for (const lx of [-0.88, 0.88]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.28, 0.035), steelMat);
+      post.position.set(lx, 0.56, -0.16);
+      bench.add(post);
+    }
+    const benchAO = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.26, 0.58),
+      new THREE.MeshBasicMaterial({ map: this.shadowTex, color: 0x040508, transparent: true, opacity: 0.55, depthWrite: false }),
+    );
+    benchAO.rotation.x = -Math.PI / 2;
+    benchAO.position.set(0, 0.009, 0.02);
+    bench.add(benchAO);
+    g.add(bench);
+
+    // 2) 右侧对称烟灰窄挡风玻璃（与左侧 Left_Wind_Glass_Return 对称呼应，形成完整候车亭包裹感）
+    const rGlass = new THREE.Group();
+    rGlass.position.set(2.188, 0, 0);
+    const chLead = new THREE.Mesh(new THREE.BoxGeometry(0.032, 2.40, 0.036), steelMat);
+    chLead.position.set(0, 1.43, 0.36);
+    const chWall = new THREE.Mesh(new THREE.BoxGeometry(0.032, 2.40, 0.036), steelMat);
+    chWall.position.set(0, 1.43, 0.09);
+    const chTop = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.036, 0.30), steelMat);
+    chTop.position.set(0, 2.62, 0.225);
+    const chBot = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.036, 0.30), steelMat);
+    chBot.position.set(0, 0.245, 0.225);
+    const glassPane = new THREE.Mesh(
+      new THREE.BoxGeometry(0.012, 2.34, 0.255),
+      new THREE.MeshStandardMaterial({
+        color: '#2c3540', roughness: 0.14, metalness: 0.12,
+        transparent: true, opacity: 0.34, depthWrite: false, envMapIntensity: 1.1,
+      }),
+    );
+    glassPane.position.set(0, 1.43, 0.225);
+    rGlass.add(chLead, chWall, chTop, chBot, glassPane);
+    for (const cy of [0.38, 1.18, 1.98, 2.48]) {
+      const clamp = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.055, 0.042), clipMat);
+      clamp.position.set(0, cy, 0.28);
+      rGlass.add(clamp);
+    }
+    g.add(rGlass);
+
+    // 3) 右侧外缘：同风格炭黑钢动态箭头路牌立柱（侧挂卡箍零穿模；首牌年份 + 独立路牌标签逗号分隔自动向下逐块叠挂）
+    const yrKey = String(it.year || segObj?.label || '2026');
+    const rawTags = String(it.busTags || '')
+      .split(/[,，]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const bladeTexts = [yrKey, ...(rawTags.length ? rawTags : ['视频作品'])].slice(0, 6);
+    this.busArrowTexCache ||= {};
+
+    const pole = new THREE.Group();
+    pole.position.set(2.48, 0, 0.34);
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, 2.58, 14), steelMat);
+    shaft.position.y = 1.29;
+    const baseFlange = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.12, 0.045, 16), steelMat);
+    baseFlange.position.y = 0.022;
+    const capBall = new THREE.Mesh(new THREE.SphereGeometry(0.04, 12, 10), clipMat);
+    capBall.position.y = 2.59;
+
+    const makeArrowBlade = (bw, bh, tex, yPos, emissiveI = 0.14) => {
+      const bladeG = new THREE.Group();
+      bladeG.position.set(0, yPos, 0);
+      // 不锈钢抱箍卡扣（套在立柱上，再引出侧挂箭头牌，真实路牌结构零穿模）
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, bh * 0.62, 14), clipMat);
+      const neck = new THREE.Mesh(new THREE.BoxGeometry(0.055, bh * 0.48, 0.032), steelMat);
+      neck.position.set(0.045, 0, 0);
+
+      // 立体箭头钢板背框
+      const tip = bh * 0.42;
+      const depth = 0.024;
+      const shape = new THREE.Shape();
+      shape.moveTo(0, -bh / 2);
+      shape.lineTo(bw - tip, -bh / 2);
+      shape.lineTo(bw, 0);
+      shape.lineTo(bw - tip, bh / 2);
+      shape.lineTo(0, bh / 2);
+      shape.closePath();
+      const bodyGeo = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false });
+      const body = new THREE.Mesh(bodyGeo, steelMat);
+      body.position.set(0.06, 0, -depth / 2);
+
+      // 正反两面箭头贴图面板（精确对齐箭头轮廓与 UV）
+      const faceGeo = new THREE.ShapeGeometry(shape);
+      const posAttr = faceGeo.attributes.position;
+      const uvAttr = faceGeo.attributes.uv;
+      for (let i = 0; i < posAttr.count; i++) {
+        uvAttr.setXY(i, posAttr.getX(i) / bw, (posAttr.getY(i) + bh / 2) / bh);
+      }
+      uvAttr.needsUpdate = true;
+      const faceMat = new THREE.MeshStandardMaterial({
+        map: tex,
+        emissiveMap: tex,
+        emissive: new THREE.Color('#ffffff'),
+        emissiveIntensity: emissiveI,
+        roughness: 0.44,
+        metalness: 0.06,
+      });
+      const frontFace = new THREE.Mesh(faceGeo, faceMat);
+      frontFace.position.set(0.06, 0, depth / 2 + 0.002);
+      const backFace = new THREE.Mesh(faceGeo, faceMat);
+      backFace.rotation.y = Math.PI;
+      backFace.position.set(0.06 + bw, 0, -depth / 2 - 0.002);
+
+      bladeG.add(collar, neck, body, frontFace, backFace);
+      return bladeG;
+    };
+
+    const bh = 0.21;
+    const stepY = 0.275;
+    bladeTexts.forEach((label, bi) => {
+      const isYear = bi === 0;
+      const cacheKey = `${isYear ? 'Y' : (bi % 2)}:${label}`;
+      if (!this.busArrowTexCache[cacheKey]) {
+        this.busArrowTexCache[cacheKey] = makeBusStopArrowTexture(label, { isYear, variant: bi - 1 });
+      }
+      const { tex, aspect } = this.busArrowTexCache[cacheKey];
+      const bw = Math.min(0.96, Math.max(0.56, bh * aspect));
+      const blade = makeArrowBlade(bw, bh, tex, 2.36 - bi * stepY, isYear ? 0.16 : 0.12);
+      pole.add(blade);
+    });
+    const poleAO = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.44, 0.44),
+      new THREE.MeshBasicMaterial({ map: this.shadowTex, color: 0x040508, transparent: true, opacity: 0.55, depthWrite: false }),
+    );
+    poleAO.rotation.x = -Math.PI / 2;
+    poleAO.position.y = 0.009;
+    pole.add(shaft, baseFlange, capBall, poleAO);
+    g.add(pole);
+
+    // 4) 地面磨损候车区标线（BUS STOP · 候车区，克制低透明度自然融入石板人行道）
+    if (!this.busMarkTex) this.busMarkTex = makeBusStopGroundMarkingTexture();
+    const mark = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.35, 0.72),
+      new THREE.MeshBasicMaterial({
+        map: this.busMarkTex,
+        transparent: true,
+        opacity: 0.62,
+        depthWrite: false,
+      }),
+    );
+    mark.rotation.x = -Math.PI / 2;
+    mark.position.set(0.05, 0.011, 0.86);
+    g.add(mark);
+
+    // 5) 雨棚双灯带零开销暖光氛围晕（墙面柔光洗墙 + 地面暖色落地光斑，不新增实时光源）
+    for (const gx of [-0.85, 0.85]) {
+      const floorPool = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.35, 1.35),
+        new THREE.MeshBasicMaterial({
+          map: this.glowTex, color: '#ffcf94', transparent: true, opacity: 0.16,
+          blending: THREE.AdditiveBlending, depthWrite: false,
+        }),
+      );
+      floorPool.rotation.x = -Math.PI / 2;
+      floorPool.position.set(gx, 0.013, 0.42);
+      g.add(floorPool);
+
+      const wallWash = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.1, 1.45),
+        new THREE.MeshBasicMaterial({
+          map: this.glowTex, color: '#ffd9a8', transparent: true, opacity: 0.12,
+          blending: THREE.AdditiveBlending, depthWrite: false,
+        }),
+      );
+      wallWash.position.set(gx, 2.25, 0.024);
+      g.add(wallWash);
+    }
+
+    // 底部贴地接触 AO 软影（消除钢柱悬浮感）
+    const ao = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.9, 0.92),
+      new THREE.MeshBasicMaterial({
+        map: this.shadowTex, color: 0x040508, transparent: true, opacity: 0.52, depthWrite: false,
+      }),
+    );
+    ao.rotation.x = -Math.PI / 2;
+    ao.position.set(0, 0.008, 0.28);
+    g.add(ao);
+
+    // 隐形点击/悬停检测面（覆盖整个站牌与视频屏，hover 弹出「查看 VIEW」，点击进入大屏有声播放器）
+    const hitPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.56, 2.75),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }),
+    );
+    hitPlane.position.set(0, 1.52, 0.38);
+    hitPlane.userData.poster = g;
+    g.add(hitPlane);
+    this.posterMeshes.push(hitPlane);
+    return g;
+  }
+
   makePoster(it, k, wallType = 'concrete') {
     const g = new THREE.Group();
     const w = it.w, h = it.h;
@@ -1151,6 +1539,25 @@ export class Stage {
       for (const c of this.propCats) c.tail.rotation.z = Math.sin(tNow + c.phase) * 0.32;
     }
 
+    // 公交站视频视距懒播放：仅进入镜头视野才播，走出视野或打开内页/大屏时立刻暂停省电
+    if (this.busVideos.length) {
+      const overlayOpen = document.body.classList.contains('page-open')
+        || document.getElementById('viewer')?.classList.contains('open')
+        || document.hidden;
+      for (const bv of this.busVideos) {
+        const sx = bv.seg.group.position.x - bv.u;
+        const shouldPlay = !overlayOpen && Math.abs(sx) < 7.8;
+        if (shouldPlay && !bv.playing) {
+          bv.playing = true;
+          const pr = bv.vid.play();
+          if (pr && pr.catch) pr.catch(() => { bv.playing = false; });
+        } else if (!shouldPlay && bv.playing) {
+          bv.playing = false;
+          bv.vid.pause();
+        }
+      }
+    }
+
     const om = mod(o, this.T);
     let idx = this.segs.findIndex((s) => om >= s.P && om < s.P + s.L);
     if (idx < 0) idx = 0;
@@ -1325,7 +1732,7 @@ export class Stage {
       this.hit = hit;
     }
     for (const s of this.segs) for (const g of s.group.children) {
-      if (!g.userData?.item) continue;
+      if (!g.userData?.item || g.userData.noLift) continue;
       const target = g === this.hovered ? 1 : 0;
       if (Math.abs(target - g.userData.lift) < 0.002) continue;
       g.userData.lift += (target - g.userData.lift) * Math.min(1, dt * 10);
